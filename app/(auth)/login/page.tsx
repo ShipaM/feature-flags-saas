@@ -1,4 +1,10 @@
+import type { Metadata } from "next";
 import { LoginForm } from "../_components";
+
+export const metadata: Metadata = {
+  title: "Log in",
+  description: "Log in to manage your feature flags",
+};
 
 export default function LoginPage() {
   return (

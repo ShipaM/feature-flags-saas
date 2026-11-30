@@ -1,27 +1,14 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { caller } from "@/lib/trpc/server";
 import { hasRole } from "@/server/auth/roles";
 import { getCurrentSession } from "@/server/auth/session";
-import { format } from "date-fns";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { CardSkeleton, MembersTable } from "../_components";
+import type { Metadata } from "next";
+import { CardSkeleton, MembersTable, OrganizationCard } from "../_components";
 
-// Streams in on its own, so the members table starts loading without waiting for it
-async function OrganizationCard() {
-  const org = await caller.organization.current();
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{org.name}</CardTitle>
-      </CardHeader>
-      <CardContent className="text-muted-foreground">
-        Created {format(org.createdAt, "dd.MM.yyyy")}
-      </CardContent>
-    </Card>
-  );
-}
+export const metadata: Metadata = {
+  title: "Settings",
+  description: "Organization settings and members",
+};
 
 export default async function SettingsPage() {
   const session = await getCurrentSession();

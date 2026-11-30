@@ -1,9 +1,21 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { TRPCError } from "@trpc/server";
-import { caller } from "@/lib/trpc/server";
 import { hasRole } from "@/server/auth/roles";
 import { getCurrentSession } from "@/server/auth/session";
 import { ApiKeysPanel } from "../../../_components";
+import { getProject } from "../get-project";
+
+export async function generateMetadata(
+  props: PageProps<"/projects/[projectId]/api-keys">,
+): Promise<Metadata> {
+  const { projectId } = await props.params;
+  const project = await getProject(projectId);
+
+  return {
+    title: project ? `API keys · ${project.name}` : "API keys",
+    description: project ? `API keys of ${project.name}` : undefined,
+  };
+}
 
 export default async function ApiKeysPage(
   props: PageProps<"/projects/[projectId]/api-keys">,
@@ -16,14 +28,7 @@ export default async function ApiKeysPage(
 
   const { projectId } = await props.params;
 
-  const id = Number(projectId);
-
-  if (!Number.isInteger(id) || id <= 0) notFound();
-
-  const project = await caller.project.byId({ id }).catch((e: unknown) => {
-    if (e instanceof TRPCError && e.code === "NOT_FOUND") return null;
-    throw e;
-  });
+  const project = await getProject(projectId);
 
   if (!project) notFound();
 

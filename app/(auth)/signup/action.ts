@@ -12,7 +12,6 @@ import {
 import { isUniqueViolation } from "@/server/db/errors";
 import { signupSchema } from "@/shared/schemas/signup";
 
-// Values are echoed back so the form does not lose them on an error (never the password)
 export type SignupState = {
   error?: string;
   values?: { organizationName: string; name: string; email: string };

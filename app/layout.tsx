@@ -22,7 +22,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Feature Flags Saas",
+  title: {
+    template: "%s | Feature Flags Saas",
+    default: "Feature Flags Saas",
+  },
   description: "Multitenant saas for feature flags",
 };
 

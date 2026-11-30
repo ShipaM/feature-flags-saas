@@ -1,10 +1,22 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { TRPCError } from "@trpc/server";
 import { getCurrentSession } from "@/server/auth/session";
-import { caller } from "@/lib/trpc/server";
 import { FlagList } from "../../_components";
 import Link from "next/link";
 import { hasRole } from "@/server/auth/roles";
+import { getProject } from "./get-project";
+
+export async function generateMetadata(
+  props: PageProps<"/projects/[projectId]">,
+): Promise<Metadata> {
+  const { projectId } = await props.params;
+  const project = await getProject(projectId);
+
+  return {
+    title: project?.name ?? "Project",
+    description: project ? `Feature flags of ${project.name}` : undefined,
+  };
+}
 
 export default async function ProjectFlagsPage(
   props: PageProps<"/projects/[projectId]">,
@@ -14,17 +26,9 @@ export default async function ProjectFlagsPage(
 
   if (!session) redirect("/login");
 
-  // In Next.js 15/16 params is a Promise and must be awaited
   const { projectId } = await props.params;
 
-  const id = Number(projectId);
-  if (!Number.isInteger(id) || id <= 0) notFound();
-  // byId throws NOT_FOUND both for a missing project and for another org's project.
-  // Any other error (DB down, UNAUTHORIZED) goes to the error boundary
-  const project = await caller.project.byId({ id }).catch((e: unknown) => {
-    if (e instanceof TRPCError && e.code === "NOT_FOUND") return null;
-    throw e;
-  });
+  const project = await getProject(projectId);
 
   if (!project) notFound();
 

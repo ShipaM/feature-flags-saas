@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { hasRole } from "@/server/auth/roles";
 import { getCurrentSession } from "@/server/auth/session";
 import { AuditLogs } from "../_components";
+
+export const metadata: Metadata = {
+  title: "Audit log",
+  description: "History of changes in your organization",
+};
 
 export default async function AuditLogPage() {
   const session = await getCurrentSession();

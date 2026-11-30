@@ -8,7 +8,13 @@ import {
 import { caller } from "@/lib/trpc/server";
 import { getCurrentSession } from "@/server/auth/session";
 import { format } from "date-fns";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+
+export const metadata: Metadata = {
+  title: "Organizations",
+  description: "Your organization and its projects",
+};
 
 export default async function OrganizationsPage() {
   const session = await getCurrentSession();

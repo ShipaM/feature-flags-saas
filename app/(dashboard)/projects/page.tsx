@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentSession } from "@/server/auth/session";
@@ -5,6 +6,11 @@ import { caller } from "@/lib/trpc/server";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { hasRole } from "@/server/auth/roles";
 import { ProjectDialog } from "../_components";
+
+export const metadata: Metadata = {
+  title: "Projects",
+  description: "Projects of your organization",
+};
 
 export default async function ProjectsPage() {
   const session = await getCurrentSession();
