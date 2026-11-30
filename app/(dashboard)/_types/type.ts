@@ -23,6 +23,12 @@ export type Flag = inferRouterOutputs<AppRouter>["flag"]["list"]["items"][number
 
 export type ApiKey = inferRouterOutputs<AppRouter>["apiKeys"]["list"][number];
 
+// A row action on an API key (rotate, revoke) with its loading state
+export type KeyAction = {
+  run: (id: number) => void;
+  isPending: boolean;
+};
+
 export type AuditLog =
   inferRouterOutputs<AppRouter>["auditLog"]["list"]["items"][number];
 

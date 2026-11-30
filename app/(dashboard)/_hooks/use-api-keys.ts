@@ -1,14 +1,9 @@
 "use client";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useTRPC } from "@/lib/trpc/client";
-import {
-  apiKeyFormSchema,
-  type ApiKeyFormValues,
-} from "@/shared/schemas/api-key-form";
+import type { ApiKeyFormValues } from "@/shared/schemas/api-key-form";
 
 type Secret = { name: string; key: string };
 
@@ -49,29 +44,21 @@ export const useApiKeys = (projectId: number) => {
     rotate.reset();
   };
 
-  const form = useForm<ApiKeyFormValues>({
-    resolver: zodResolver(apiKeyFormSchema),
-    defaultValues: { name: "", environment: "dev", type: "server" },
-  });
-
-  const onSubmit = form.handleSubmit(async (v) => {
-    try {
-      await create.mutateAsync({ projectId, ...v });
-      form.reset();
-    } catch {
-      // error toast already comes from onError
-    }
-  });
-
   return {
     keys: keys.data,
-    form,
-    onSubmit,
-    creating: create.isPending,
-    rotating: rotate.isPending,
-    revoking: revoke.isPending,
-    rotateKey: (id: number) => rotate.mutate({ id }),
-    revokeKey: (id: number) => revoke.mutate({ id }),
+    create: {
+      run: (values: ApiKeyFormValues) =>
+        create.mutateAsync({ projectId, ...values }),
+      isPending: create.isPending,
+    },
+    rotate: {
+      run: (id: number) => rotate.mutate({ id }),
+      isPending: rotate.isPending,
+    },
+    revoke: {
+      run: (id: number) => revoke.mutate({ id }),
+      isPending: revoke.isPending,
+    },
     secret,
     closeSecret,
   };
