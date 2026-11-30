@@ -62,6 +62,24 @@ describe("generateMetadata", () => {
       description: undefined,
     });
   });
+
+  it("does not load the project without a session", async () => {
+    getCurrentSession.mockResolvedValue(null);
+
+    await expect(generateMetadata(props())).resolves.toEqual({
+      title: "API keys",
+    });
+    expect(getProject).not.toHaveBeenCalled();
+  });
+
+  it("does not load the project for roles below admin", async () => {
+    getCurrentSession.mockResolvedValue(session("developer"));
+
+    await expect(generateMetadata(props())).resolves.toEqual({
+      title: "API keys",
+    });
+    expect(getProject).not.toHaveBeenCalled();
+  });
 });
 
 describe("ApiKeysPage", () => {

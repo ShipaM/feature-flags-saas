@@ -8,6 +8,8 @@ export const getProject = cache(async (projectId: string) => {
 
   if (!Number.isInteger(id) || id <= 0) return null;
 
+  // byId throws NOT_FOUND both for a missing project and for another org's project.
+  // Any other error (DB down, UNAUTHORIZED) goes to the error boundary
   return caller.project.byId({ id }).catch((e: unknown) => {
     if (e instanceof TRPCError && e.code === "NOT_FOUND") return null;
     throw e;

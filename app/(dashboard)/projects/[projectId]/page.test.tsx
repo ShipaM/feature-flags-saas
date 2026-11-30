@@ -60,6 +60,15 @@ describe("generateMetadata", () => {
       description: undefined,
     });
   });
+
+  it("does not load the project without a session", async () => {
+    getCurrentSession.mockResolvedValue(null);
+
+    await expect(generateMetadata(props())).resolves.toEqual({
+      title: "Project",
+    });
+    expect(getProject).not.toHaveBeenCalled();
+  });
 });
 
 describe("ProjectFlagsPage", () => {

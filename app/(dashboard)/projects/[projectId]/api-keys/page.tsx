@@ -8,6 +8,13 @@ import { getProject } from "../get-project";
 export async function generateMetadata(
   props: PageProps<"/projects/[projectId]/api-keys">,
 ): Promise<Metadata> {
+  // Skip the lookup when the page will redirect or return 404 anyway
+  const session = await getCurrentSession();
+
+  if (!session || !hasRole(session.user.role, "admin")) {
+    return { title: "API keys" };
+  }
+
   const { projectId } = await props.params;
   const project = await getProject(projectId);
 

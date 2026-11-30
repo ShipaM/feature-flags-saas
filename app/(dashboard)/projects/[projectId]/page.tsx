@@ -9,6 +9,11 @@ import { getProject } from "./get-project";
 export async function generateMetadata(
   props: PageProps<"/projects/[projectId]">,
 ): Promise<Metadata> {
+  // Without a session byId throws UNAUTHORIZED, so let the page redirect to /login
+  const session = await getCurrentSession();
+
+  if (!session) return { title: "Project" };
+
   const { projectId } = await props.params;
   const project = await getProject(projectId);
 
