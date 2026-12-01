@@ -12,6 +12,11 @@ import {
   uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
+import type {
+  AuditAction,
+  AuditEntity,
+  AuditSnapshot,
+} from "@/server/constants/audit";
 
 // user roles
 export const userRoleEnum = pgEnum("user_role", [
@@ -183,10 +188,10 @@ export const auditLogs = pgTable(
     actorId: integer("actor_id")
       .references(() => users.id)
       .notNull(),
-    action: varchar("action", { length: 100 }).notNull(),
-    entity: varchar("entity", { length: 100 }).notNull(),
-    before: jsonb("before"),
-    after: jsonb("after"),
+    action: varchar("action", { length: 100 }).$type<AuditAction>().notNull(),
+    entity: varchar("entity", { length: 100 }).$type<AuditEntity>().notNull(),
+    before: jsonb("before").$type<AuditSnapshot>(),
+    after: jsonb("after").$type<AuditSnapshot>(),
     timestamp: tz("timestamp").defaultNow().notNull(),
   },
   // (organization_id, id): newest-first pages, COUNT and MAX(id) per organization

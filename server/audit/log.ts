@@ -1,9 +1,10 @@
 import { auditLogs } from "@/server/db/schema";
 import type { Context } from "@/server/trpc/context";
-import type { AUDIT_ACTIONS, AUDIT_ENTITIES } from "@/server/constants/audit";
-
-export type AuditAction = (typeof AUDIT_ACTIONS)[number];
-export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
+import type {
+  AuditAction,
+  AuditEntity,
+  AuditSnapshot,
+} from "@/server/constants/audit";
 
 // `db` and the `tx` object inside db.transaction(...) both have .insert()
 type Db = Context["db"];
@@ -20,8 +21,8 @@ type LogAuditParams = {
   tx?: Db | Tx; // pass `tx` so the log is written in the SAME transaction
   action: AuditAction;
   entity: AuditEntity;
-  before?: unknown; // snapshot BEFORE the change (null for create)
-  after?: unknown; // snapshot AFTER the change (null for delete)
+  before?: AuditSnapshot | null; // snapshot BEFORE the change (null for create)
+  after?: AuditSnapshot | null; // snapshot AFTER the change (null for delete)
 };
 
 export async function logAudit({

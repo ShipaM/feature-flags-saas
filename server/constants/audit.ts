@@ -9,3 +9,9 @@ export const AUDIT_ACTIONS = [
 ] as const;
 
 export const AUDIT_ENTITIES = ["flag", "member"] as const; // "member" is new
+
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
+
+// A row snapshot stored in before / after (null for create / delete)
+export type AuditSnapshot = Record<string, unknown>;

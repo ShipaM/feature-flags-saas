@@ -12,7 +12,7 @@ import {
 import type { Environment } from "@/shared/types";
 import type { EditableFlag } from "../_types";
 
-type UseFlagFormParams = {
+export type UseFlagFormParams = {
   projectId: number;
   environment: Environment;
   flag?: EditableFlag;

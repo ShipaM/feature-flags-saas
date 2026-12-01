@@ -1,9 +1,7 @@
 "use client";
 import type { FC } from "react";
 import { Controller } from "react-hook-form";
-import type { Environment } from "@/shared/types";
-import { EditableFlag } from "../_types";
-import { useFlagForm } from "../_hooks";
+import { useFlagForm, type UseFlagFormParams } from "../_hooks";
 import {
   Field,
   FieldDescription,
@@ -23,79 +21,88 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ENVIRONMENTS } from "@/shared/constants";
 
-type FlagFormProps = {
-  projectId: number;
-  environment: Environment;
-  flag?: EditableFlag;
-  onDone: () => void;
-};
+type FlagFormProps = UseFlagFormParams;
 
 export const FlagForm: FC<FlagFormProps> = (props) => {
   const { form, onSubmit, isEdit } = useFlagForm(props);
+  const {
+    register,
+    control,
+    formState: { errors, isSubmitting },
+  } = form;
+
+  const submitLabel = isSubmitting
+    ? isEdit
+      ? "Saving…"
+      : "Creating…"
+    : isEdit
+      ? "Save"
+      : "Create";
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form
+      onSubmit={onSubmit}
+      aria-busy={isSubmitting}
+      noValidate
+      className="flex flex-col gap-4"
+    >
       <FieldGroup>
-        <Controller
-          name="key"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="flag-key">Key</FieldLabel>
-              <Input
-                {...field}
-                id="flag-key"
-                disabled={isEdit} // key is immutable in edit mode
-                aria-invalid={fieldState.invalid}
-                placeholder="new-checkout"
-                autoComplete="off"
-              />
-              <FieldDescription>
-                Lowercase letters, digits and hyphens.
-              </FieldDescription>
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-        <Controller
-          name="description"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="flag-description">Description</FieldLabel>
-              <Textarea
-                {...field}
-                id="flag-description"
-                aria-invalid={fieldState.invalid}
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-        {!isEdit && (
-          <Controller
-            name="environment"
-            control={form.control}
-            render={({ field }) => (
-              <Field>
-                <FieldLabel htmlFor="flag-env">Environment</FieldLabel>
-                <NativeSelect {...field} id="flag-env">
-                  {ENVIRONMENTS.map((env) => (
-                    <NativeSelectOption key={env} value={env}>
-                      {env}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </Field>
-            )}
+        <Field data-invalid={!!errors.key}>
+          <FieldLabel htmlFor="flag-key">Key</FieldLabel>
+          <Input
+            {...register("key")}
+            id="flag-key"
+            disabled={isEdit} // key is immutable in edit mode
+            aria-invalid={!!errors.key}
+            aria-describedby={
+              errors.key ? "flag-key-hint flag-key-error" : "flag-key-hint"
+            }
+            placeholder="new-checkout"
+            autoComplete="off"
           />
+          <FieldDescription id="flag-key-hint">
+            Lowercase letters, digits, hyphens and underscores.
+          </FieldDescription>
+          <FieldError id="flag-key-error" errors={[errors.key]} />
+        </Field>
+
+        <Field data-invalid={!!errors.description}>
+          <FieldLabel htmlFor="flag-description">Description</FieldLabel>
+          <Textarea
+            {...register("description")}
+            id="flag-description"
+            aria-invalid={!!errors.description}
+            aria-describedby={
+              errors.description ? "flag-description-error" : undefined
+            }
+          />
+          <FieldError
+            id="flag-description-error"
+            errors={[errors.description]}
+          />
+        </Field>
+
+        {!isEdit && (
+          <Field>
+            <FieldLabel htmlFor="flag-env">Environment</FieldLabel>
+            <NativeSelect {...register("environment")} id="flag-env">
+              {ENVIRONMENTS.map((env) => (
+                <NativeSelectOption key={env} value={env}>
+                  {env}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
         )}
+
         <Controller
           name="rollout"
-          control={form.control}
+          control={control}
           render={({ field }) => (
             <Field>
-              <FieldLabel>Rollout: {field.value}%</FieldLabel>
+              <FieldLabel>
+                Rollout: <span className="tabular-nums">{field.value}%</span>
+              </FieldLabel>
               <Slider
                 min={0}
                 max={100}
@@ -108,7 +115,7 @@ export const FlagForm: FC<FlagFormProps> = (props) => {
         />
         <Controller
           name="enabled"
-          control={form.control}
+          control={control}
           render={({ field }) => (
             <Field orientation="horizontal">
               <Switch
@@ -122,8 +129,8 @@ export const FlagForm: FC<FlagFormProps> = (props) => {
         />
       </FieldGroup>
       <DialogFooter>
-        <Button type="submit" disabled={form.formState.isSubmitting}>
-          {isEdit ? "Save" : "Create"}
+        <Button type="submit" disabled={isSubmitting}>
+          {submitLabel}
         </Button>
       </DialogFooter>
     </form>
