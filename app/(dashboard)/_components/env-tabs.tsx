@@ -13,7 +13,9 @@ export const EnvTabs: FC<EnvTabsProps> = ({ value, envs, onChange }) => (
   <Tabs value={value} onValueChange={(v) => onChange(v as Environment)}>
     <TabsList>
       {envs.map((env) => (
-        <TabsTrigger key={env} value={env}>
+        // No TabsContent here (the table below is the panel), so drop the
+        // aria-controls Radix points at a panel id that does not exist
+        <TabsTrigger key={env} value={env} aria-controls={undefined}>
           {env}
         </TabsTrigger>
       ))}

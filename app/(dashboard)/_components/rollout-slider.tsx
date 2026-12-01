@@ -3,6 +3,7 @@ import { Slider } from "@/components/ui/slider";
 import { FC, useState } from "react";
 
 type RolloutSliderProps = {
+  label: string; // accessible name, e.g. "Rollout for new-checkout"
   rollout: number;
   disabled: boolean;
   // Resolves once the server value is refetched, rejects if the update failed
@@ -10,6 +11,7 @@ type RolloutSliderProps = {
 };
 
 export const RolloutSlider: FC<RolloutSliderProps> = ({
+  label,
   rollout,
   disabled,
   onCommit,
@@ -24,6 +26,7 @@ export const RolloutSlider: FC<RolloutSliderProps> = ({
         max={100}
         step={1}
         value={[value]}
+        aria-label={label}
         disabled={disabled}
         onValueChange={([v]) => setDraft(v)}
         onValueCommit={([v]) => {

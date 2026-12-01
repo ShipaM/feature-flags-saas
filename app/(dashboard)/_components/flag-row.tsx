@@ -44,6 +44,7 @@ export const FlagRow: FC<FlagRowProps> = ({ flag, canEdit }) => {
       </TableCell>
       <TableCell>
         <RolloutSlider
+          label={`Rollout for ${flag.key}`}
           rollout={flag.rollout}
           disabled={!canEdit || setRollout.isPending}
           onCommit={(rollout) =>

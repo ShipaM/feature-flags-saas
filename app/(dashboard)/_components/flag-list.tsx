@@ -101,7 +101,9 @@ export const FlagList = ({
 
   if (permissions.error) {
     return (
-      <p className="text-destructive">Error: {permissions.error.message}</p>
+      <p role="alert" className="text-destructive">
+        Error: {permissions.error.message}
+      </p>
     );
   }
 
@@ -124,7 +126,9 @@ export const FlagList = ({
         onChange={(env) => goTo(env, 1)}
       />
       {flagsQuery.isError && (
-        <p className="text-destructive">Error: {flagsQuery.error.message}</p>
+        <p role="alert" className="text-destructive">
+          Error: {flagsQuery.error.message}
+        </p>
       )}
       {canEdit && (
         <div className="flex justify-end">

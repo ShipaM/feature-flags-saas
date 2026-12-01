@@ -100,10 +100,11 @@ export const FlagForm: FC<FlagFormProps> = (props) => {
           control={control}
           render={({ field }) => (
             <Field>
-              <FieldLabel>
+              <FieldLabel id="flag-rollout-label">
                 Rollout: <span className="tabular-nums">{field.value}%</span>
               </FieldLabel>
               <Slider
+                aria-labelledby="flag-rollout-label"
                 min={0}
                 max={100}
                 step={1}

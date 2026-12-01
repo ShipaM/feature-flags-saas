@@ -138,7 +138,9 @@ export const AuditLogs: FC = () => {
       </div>
 
       {query.isError && (
-        <p className="text-destructive">Error: {query.error.message}</p>
+        <p role="alert" className="text-destructive">
+          Error: {query.error.message}
+        </p>
       )}
       {!query.isError && (
         <>
