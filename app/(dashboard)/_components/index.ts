@@ -22,6 +22,7 @@ export * from "./flag-row";
 export * from "./flag-table";
 export * from "./flag-table-placeholder";
 export * from "./flag-toggle";
+export * from "./member-row";
 export * from "./members-table";
 export * from "./nav-links";
 export * from "./organization-card";

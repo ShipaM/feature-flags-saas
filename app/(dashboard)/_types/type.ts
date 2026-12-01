@@ -35,3 +35,5 @@ export type AuditLog =
 export type Entity =(typeof AUDIT_ENTITIES)[number];
 export type Action = (typeof AUDIT_ACTIONS)[number];
 export type Json = Record<string, unknown> | null;
+
+export type Member = inferRouterOutputs<AppRouter>["member"]["list"][number];
