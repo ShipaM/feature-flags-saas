@@ -5,10 +5,10 @@ export const AUDIT_ACTIONS = [
   "flag.rollout_change", // rollout percentage changed (spec: "Rollout changed")
   "flag.toggle",
   "flag.delete",
-  "member.role_update", // new
+  "member.role_update",
 ] as const;
 
-export const AUDIT_ENTITIES = ["flag", "member"] as const; // "member" is new
+export const AUDIT_ENTITIES = ["flag", "member"] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];

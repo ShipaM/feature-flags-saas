@@ -15,7 +15,6 @@ import { createTRPCRouter, requireRole, tenantProcedure } from "../trpc";
 import { logAudit } from "@/server/audit/log";
 
 export const flagRouter = createTRPCRouter({
-  // List flags visible to the current tenant
   list: tenantProcedure.input(listFlagsInput).query(async ({ ctx, input }) => {
     const isReadonly = ctx.session.user.role === "readonly";
 
@@ -25,9 +24,9 @@ export const flagRouter = createTRPCRouter({
     const perPage = input?.perPage ?? FLAGS_DEFAULT_PER_PAGE;
 
     const where = ctx.tenant.byProject(
-      flags.projectId, // Restrict results to current tenant's projects
+      flags.projectId,
       input?.projectId ? eq(flags.projectId, input.projectId) : undefined,
-      env ? eq(flags.environment, env) : undefined, // Filter by environment
+      env ? eq(flags.environment, env) : undefined,
     );
 
     const [items, total] = await Promise.all([
@@ -44,7 +43,6 @@ export const flagRouter = createTRPCRouter({
     return { items, total, page, perPage };
   }),
 
-  // Create a new feature flag
   create: requireRole("admin")
     .input(createFlagInput)
     .mutation(async ({ ctx, input }) => {
@@ -59,7 +57,7 @@ export const flagRouter = createTRPCRouter({
             tx,
             action: "flag.create",
             entity: "flag",
-            before: null, // nothing existed before
+            before: null,
             after: row,
           });
           return row;
@@ -77,13 +75,12 @@ export const flagRouter = createTRPCRouter({
       }
     }),
 
-  // Update a feature flag
   update: requireRole("admin")
     .input(updateFlagInput)
     .mutation(async ({ ctx, input }) => {
       const { id: flagId, ...changes } = input;
       const updated = await ctx.db.transaction(async (tx) => {
-        // 1) Read the "before" snapshot and lock the row (same tenant check as before)
+        // 1) Read the "before" snapshot and lock the row
         const [before] = await tx
           .select()
           .from(flags)
@@ -152,14 +149,12 @@ export const flagRouter = createTRPCRouter({
       return result.flag;
     }),
 
-  // Delete a flag (admin only)
   delete: requireRole("admin")
     .input(flagIdInput)
     .mutation(async ({ ctx, input }) => {
       const deleted = await ctx.db.transaction(async (tx) => {
         const [row] = await tx
           .delete(flags)
-          // Delete only flags belonging to the current tenant
           .where(ctx.tenant.byProject(flags.projectId, eq(flags.id, input.id)))
           .returning(); // the whole deleted row = our "before" snapshot
 
@@ -172,7 +167,7 @@ export const flagRouter = createTRPCRouter({
           action: "flag.delete",
           entity: "flag",
           before: row,
-          after: null, // nothing exists after
+          after: null,
         });
         return row;
       });

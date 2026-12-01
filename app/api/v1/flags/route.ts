@@ -92,7 +92,7 @@ export async function GET(request: Request) {
 
     if (body === null) {
       try {
-        // 2. Miss: read from Postgres exactly as before
+        // 2. Miss: read from Postgres
         const rows = await db
           .select({
             key: flags.key,

@@ -13,7 +13,6 @@ type TenantInput = {
 export function withTenantScope(ctx: TenantInput) {
   const orgId = ctx.session.user.organizationId;
 
-  // Subquery used to restrict records to projects owned by this organization.
   const orgProjectIds = ctx.db
     .select({ id: projects.id })
     .from(projects)
@@ -30,7 +29,6 @@ export function withTenantScope(ctx: TenantInput) {
     byProject: (column: AnyPgColumn, ...extra: (SQL | undefined)[]) =>
       and(inArray(column, orgProjectIds), ...extra),
 
-    // Verify that the project exists and belongs to the current organization.
     async assertProject(projectId: number) {
       const [p] = await ctx.db
         .select({ id: projects.id })

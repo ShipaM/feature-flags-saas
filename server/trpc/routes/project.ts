@@ -6,7 +6,6 @@ import { id } from "../schemas/common";
 import { createTRPCRouter, requireRole, tenantProcedure } from "../trpc";
 
 export const projectRouter = createTRPCRouter({
-  // List all projects belonging to the current organization
   list: tenantProcedure.query(({ ctx }) =>
     ctx.db
       .select()
@@ -15,7 +14,6 @@ export const projectRouter = createTRPCRouter({
       .orderBy(projects.id),
   ),
 
-  // Get a single project from the current organization
   byId: tenantProcedure
     .input(z.object({ id }))
     .query(async ({ ctx, input }) => {
@@ -33,7 +31,6 @@ export const projectRouter = createTRPCRouter({
       return project;
     }),
 
-  // Create a new project (admin only)
   create: requireRole("admin")
     .input(z.object({ name: z.string().min(1).max(255) }))
     .mutation(async ({ ctx, input }) => {

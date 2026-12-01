@@ -18,7 +18,6 @@ import type {
   AuditSnapshot,
 } from "@/server/constants/audit";
 
-// user roles
 export const userRoleEnum = pgEnum("user_role", [
   "owner",
   "admin",
@@ -26,7 +25,6 @@ export const userRoleEnum = pgEnum("user_role", [
   "readonly",
 ]);
 
-// environment
 export const environmentEnum = pgEnum("environment", [
   "dev",
   "staging",
@@ -44,14 +42,12 @@ const updatedAt = () =>
     .$onUpdate(() => new Date())
     .notNull();
 
-// organizations
 export const organizations = pgTable("organizations", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   name: varchar("name", { length: 255 }).notNull(),
   createdAt: createdAt(),
 });
 
-// users
 export const users = pgTable(
   "users",
   {
@@ -116,7 +112,6 @@ export const verifications = pgTable("verifications", {
   updatedAt: updatedAt(),
 });
 
-// projects
 export const projects = pgTable(
   "projects",
   {
@@ -129,7 +124,6 @@ export const projects = pgTable(
   (table) => [index("projects_organization_id_idx").on(table.organizationId)],
 );
 
-// flags
 export const flags = pgTable(
   "flags",
   {
@@ -140,7 +134,7 @@ export const flags = pgTable(
     key: varchar("key", { length: 255 }).notNull(),
     description: text("description"),
     enabled: boolean("enabled").notNull().default(false),
-    rollout: integer("rollout").notNull().default(0), //0-100%
+    rollout: integer("rollout").notNull().default(0),
     environment: environmentEnum("environment").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -158,7 +152,6 @@ export const flags = pgTable(
   ],
 );
 
-// api_keys
 export const apiKeys = pgTable(
   "api_keys",
   {
@@ -172,12 +165,11 @@ export const apiKeys = pgTable(
     hashedKey: varchar("hashed_key", { length: 255 }).notNull().unique(), // SHA-256 hex
     type: varchar("type", { length: 255 }).notNull(), // "server" or "client"
     createdAt: createdAt(),
-    revokedAt: tz("revoked_at"), //null if not revoked
+    revokedAt: tz("revoked_at"),
   },
   (table) => [index("api_keys_project_id_idx").on(table.projectId)],
 );
 
-// audit_logs
 export const auditLogs = pgTable(
   "audit_logs",
   {

@@ -1,4 +1,4 @@
-import "server-only"; // Prevents this module from being imported into client-side code.
+import "server-only";
 
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import { headers } from "next/headers";
@@ -8,24 +8,22 @@ import { getCurrentSession } from "@/server/auth/session";
 import { appRouter } from "@/server/trpc/router";
 import { makeQueryClient } from "./query-client";
 
-// Reuses the same QueryClient within one server request.
+// One QueryClient per server request.
 export const getQueryClient = cache(makeQueryClient);
 
-// Creates one context per request and reuses the cached result.
+// One context per request.
 const createContext = cache(async () =>
   createTRPCContext({
-    headers: await headers(), // Passes the current request headers to the context.
-    session: await getCurrentSession(), // Passes the current user's session to the context.
+    headers: await headers(),
+    session: await getCurrentSession(),
   }),
 );
 
-// Creates a typed proxy for using tRPC procedures with TanStack Query.
 export const trpc = createTRPCOptionsProxy({
-  ctx: createContext, // Provides the context for server-side procedure calls.
-  router: appRouter, // Defines the available tRPC procedures.
-  queryClient: getQueryClient, // Provides the QueryClient for query operations.
+  ctx: createContext,
+  router: appRouter,
+  queryClient: getQueryClient,
 });
 
-// Creates a caller for direct server-side procedure calls.
-// Calls procedures directly without automatically updating the TanStack Query cache.
+// Direct calls; results do not go into the TanStack Query cache.
 export const caller = appRouter.createCaller(createContext);
