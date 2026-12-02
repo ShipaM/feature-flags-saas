@@ -7,6 +7,8 @@ import { FlagActions } from "./flag-actions";
 
 // The edit dialog's form talks to tRPC; it has its own tests
 vi.mock("./flag-form", () => ({ FlagForm: () => <form aria-label="Flag form" /> }));
+// The copy dialog talks to tRPC; it has its own tests
+vi.mock("./flag-copy-dialog", () => ({ FlagCopyDialog: () => null }));
 
 const flag: Flag = {
   id: 3,

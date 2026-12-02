@@ -15,6 +15,8 @@ vi.mock("../_hooks", async (importOriginal) => ({
 
 // The edit dialog's form talks to tRPC; it has its own tests
 vi.mock("./flag-form", () => ({ FlagForm: () => <form aria-label="Flag form" /> }));
+// The copy dialog talks to tRPC; it has its own tests
+vi.mock("./flag-copy-dialog", () => ({ FlagCopyDialog: () => null }));
 
 type Mutations = ReturnType<typeof useFlagMutations>;
 

@@ -51,3 +51,6 @@ export const flagIdInput = z.object({ id });
 
 // The target state, not "flip": a stale UI must not invert what the user picked
 export const toggleFlagInput = z.object({ id, enabled: z.boolean() });
+
+// Copy enabled / rollout / description of a flag into another environment
+export const copyFlagInput = z.object({ id, targetEnvironment: environment });

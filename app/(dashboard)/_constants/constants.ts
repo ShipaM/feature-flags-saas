@@ -20,6 +20,8 @@ export const ACTION_BADGE = {
     "bg-indigo-500/15 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-400",
   "flag.toggle":
     "bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400",
+  "flag.environment_override":
+    "bg-teal-500/15 text-teal-700 dark:bg-teal-500/20 dark:text-teal-400",
   "flag.delete": "bg-destructive/10 text-destructive dark:bg-destructive/20",
   "member.role_update":
     "bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-400",

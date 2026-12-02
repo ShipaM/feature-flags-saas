@@ -7,6 +7,7 @@ import { useFlagMutations } from "./use-flag-mutations";
 const toggle = vi.fn();
 const update = vi.fn();
 const remove = vi.fn();
+const copy = vi.fn();
 
 // Minimal stand-in for the tRPC proxy: real TanStack Query, fake procedures
 const mutation =
@@ -18,6 +19,7 @@ const trpc = {
     toggle: { mutationOptions: mutation((i) => toggle(i)) },
     update: { mutationOptions: mutation((i) => update(i)) },
     delete: { mutationOptions: mutation((i) => remove(i)) },
+    copyToEnvironment: { mutationOptions: mutation((i) => copy(i)) },
     list: { pathFilter: () => ({ queryKey: ["flag", "list"] }) },
   },
 };
@@ -43,6 +45,7 @@ beforeEach(() => {
   toggle.mockResolvedValue({});
   update.mockResolvedValue({});
   remove.mockResolvedValue({});
+  copy.mockResolvedValue({});
 });
 
 describe("useFlagMutations", () => {
@@ -78,6 +81,18 @@ describe("useFlagMutations", () => {
     expect(toast.success).toHaveBeenCalledWith("Flag deleted");
   });
 
+  it("copies a flag into another environment and refetches the list", async () => {
+    const { result, invalidate } = renderMutations();
+
+    await act(() =>
+      result.current.copy.mutateAsync({ id: 3, targetEnvironment: "prod" }),
+    );
+
+    expect(copy).toHaveBeenCalledWith({ id: 3, targetEnvironment: "prod" });
+    expect(toast.success).toHaveBeenCalledWith("Flag copied");
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["flag", "list"] });
+  });
+
   it("resolves only after the list is refetched", async () => {
     // RolloutSlider keeps its draft until mutateAsync settles, so the refetch
     // must finish first or the slider would flash the old value
@@ -104,6 +119,7 @@ describe("useFlagMutations", () => {
     ["setEnabled", toggle, { id: 3, enabled: true }],
     ["setRollout", update, { id: 3, rollout: 40 }],
     ["remove", remove, { id: 3 }],
+    ["copy", copy, { id: 3, targetEnvironment: "prod" }],
   ] as const)("shows the error when %s fails", async (name, procedure, input) => {
     procedure.mockRejectedValue(new Error("Flag not found"));
     const { result, invalidate } = renderMutations();

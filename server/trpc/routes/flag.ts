@@ -1,10 +1,11 @@
 import { TRPCError } from "@trpc/server";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { invalidateFlags } from "@/server/cache/flags";
 import { FLAGS_DEFAULT_PER_PAGE } from "@/server/constants/pagination";
 import { isUniqueViolation } from "@/server/db/errors";
 import { flags } from "@/server/db/schema";
 import {
+  copyFlagInput,
   createFlagInput,
   flagIdInput,
   toggleFlagInput,
@@ -173,5 +174,72 @@ export const flagRouter = createTRPCRouter({
       });
       await invalidateFlags(deleted.projectId, deleted.environment);
       return { id: deleted.id };
+    }),
+
+  copyToEnvironment: requireRole("admin")
+    .input(copyFlagInput)
+    .mutation(async ({ ctx, input }) => {
+      const copied = await ctx.db.transaction(async (tx) => {
+        // 1) Source flag, scoped to my organization
+        const [source] = await tx
+          .select()
+          .from(flags)
+          .where(ctx.tenant.byProject(flags.projectId, eq(flags.id, input.id)))
+          .for("update");
+        if (!source) throw new TRPCError({ code: "NOT_FOUND" });
+        if (source.environment === input.targetEnvironment) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Choose a different environment",
+          });
+        }
+
+        // 2) Current state of the target (null if the flag does not exist there yet)
+        const [before = null] = await tx
+          .select()
+          .from(flags)
+          .where(
+            and(
+              eq(flags.projectId, source.projectId),
+              eq(flags.key, source.key),
+              eq(flags.environment, input.targetEnvironment),
+            ),
+          )
+          .for("update");
+
+        // 3) Create or overwrite the target flag
+        const values = {
+          enabled: source.enabled,
+          rollout: source.rollout,
+          description: source.description,
+        };
+        const [after] = await tx
+          .insert(flags)
+          .values({
+            ...values,
+            projectId: source.projectId,
+            key: source.key,
+            environment: input.targetEnvironment,
+          })
+          .onConflictDoUpdate({
+            target: [flags.projectId, flags.key, flags.environment],
+            set: { ...values, updatedAt: sql`now()` },
+          })
+          .returning();
+
+        // 4) Audit in the same transaction
+        await logAudit({
+          ctx,
+          tx,
+          action: "flag.environment_override",
+          entity: "flag",
+          before,
+          after,
+        });
+        return after;
+      });
+
+      await invalidateFlags(copied.projectId, copied.environment);
+      return copied;
     }),
 });

@@ -36,6 +36,8 @@ vi.mock("../_hooks", async (importOriginal) => ({
   },
 }));
 vi.mock("./flag-form", () => ({ FlagForm: () => <form aria-label="Flag form" /> }));
+// The copy dialog talks to tRPC; it has its own tests
+vi.mock("./flag-copy-dialog", () => ({ FlagCopyDialog: () => null }));
 
 const searchParams = vi.hoisted(() => ({ current: new URLSearchParams() }));
 

@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import type { Flag } from "../_types";
+import { FlagCopyDialog } from "./flag-copy-dialog";
 import { FlagDialog } from "./flag-dialog";
 
 type FlagActionsProps = {
@@ -43,6 +44,7 @@ export const FlagActions: FC<FlagActionsProps> = ({
         </Button>
       }
     />
+    <FlagCopyDialog flag={flag} />
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
