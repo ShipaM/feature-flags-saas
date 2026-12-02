@@ -145,10 +145,7 @@ export const flags = pgTable(
       table.key,
       table.environment,
     ),
-    check(
-      "flags_rollout_range",
-      sql`${table.rollout} BETWEEN 0 AND 100`,
-    ),
+    check("flags_rollout_range", sql`${table.rollout} BETWEEN 0 AND 100`),
   ],
 );
 
@@ -163,11 +160,14 @@ export const apiKeys = pgTable(
     name: varchar("name", { length: 100 }).notNull(), // human label: "CI server"
     keyPrefix: varchar("key_prefix", { length: 32 }).notNull(), // "ffk_prod_a1B2" - safe to show
     hashedKey: varchar("hashed_key", { length: 255 }).notNull().unique(), // SHA-256 hex
-    type: varchar("type", { length: 255 }).notNull(), // "server" or "client"
+    type: varchar("type", { length: 255 }).notNull().default("client"), // v1: client read-only keys only
     createdAt: createdAt(),
     revokedAt: tz("revoked_at"),
   },
-  (table) => [index("api_keys_project_id_idx").on(table.projectId)],
+  (table) => [
+    index("api_keys_project_id_idx").on(table.projectId),
+    check("api_keys_type_client", sql`${table.type} = 'client'`),
+  ],
 );
 
 export const auditLogs = pgTable(

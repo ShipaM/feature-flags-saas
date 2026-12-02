@@ -1,6 +1,8 @@
-import { eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { SessionUser } from "@/server/auth/session";
+import { flagsCacheKey } from "@/server/cache/flags";
+import { redis } from "@/server/cache/redis";
 import { db } from "@/server/db/client";
 import {
   auditLogs,
@@ -108,6 +110,7 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await db.$client.end();
+  await redis.quit(); // close the connection so the test process can exit
 });
 
 describe("flag.list", () => {
@@ -821,5 +824,153 @@ describe("flag.delete", () => {
     await expect(as(admin).flag.delete({ id: badId })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
+  });
+});
+
+describe("flag.copyToEnvironment", () => {
+  // The newest environment override entry in the audit log
+  const lastOverrideLog = async () => {
+    const [log] = await db
+      .select()
+      .from(auditLogs)
+      .where(eq(auditLogs.action, "flag.environment_override"))
+      .orderBy(desc(auditLogs.id))
+      .limit(1);
+    return log;
+  };
+
+  it("creates the flag in the target environment with the same values", async () => {
+    const source = await seedFlag({
+      environment: "staging",
+      enabled: true,
+      rollout: 40,
+      description: "Checkout v2",
+    });
+
+    const copied = await as(admin).flag.copyToEnvironment({
+      id: source.id,
+      targetEnvironment: "prod",
+    });
+
+    expect(copied).toMatchObject({
+      projectId,
+      key: source.key,
+      environment: "prod",
+      enabled: true,
+      rollout: 40,
+      description: "Checkout v2",
+    });
+    expect(copied.id).not.toBe(source.id);
+    expect(await db.$count(flags)).toBe(2);
+  });
+
+  it("overwrites an existing target flag without adding a row", async () => {
+    const source = await seedFlag({
+      environment: "staging",
+      enabled: true,
+      rollout: 75,
+      description: "new",
+    });
+    const target = await seedFlag({
+      environment: "prod",
+      enabled: false,
+      rollout: 10,
+      description: "old",
+    });
+
+    const copied = await as(admin).flag.copyToEnvironment({
+      id: source.id,
+      targetEnvironment: "prod",
+    });
+
+    expect(copied).toMatchObject({
+      id: target.id,
+      enabled: true,
+      rollout: 75,
+      description: "new",
+    });
+    expect(await db.$count(flags)).toBe(2);
+  });
+
+  it("writes an audit entry with before = null when the flag is created", async () => {
+    const source = await seedFlag({ environment: "staging" });
+
+    const copied = await as(admin).flag.copyToEnvironment({
+      id: source.id,
+      targetEnvironment: "prod",
+    });
+
+    const log = await lastOverrideLog();
+    expect(log).toMatchObject({ entity: "flag", actorId: admin.id, before: null });
+    expect(log.after).toMatchObject({ id: copied.id, environment: "prod" });
+  });
+
+  it("writes an audit entry with the old state when the flag is overwritten", async () => {
+    const source = await seedFlag({ environment: "staging", rollout: 75 });
+    const target = await seedFlag({ environment: "prod", rollout: 10 });
+
+    await as(admin).flag.copyToEnvironment({
+      id: source.id,
+      targetEnvironment: "prod",
+    });
+
+    const log = await lastOverrideLog();
+    expect(log.before).toMatchObject({ id: target.id, rollout: 10 });
+    expect(log.after).toMatchObject({ id: target.id, rollout: 75 });
+  });
+
+  it("rejects copying into the same environment (BAD_REQUEST)", async () => {
+    const source = await seedFlag({ environment: "prod" });
+
+    await expect(
+      as(admin).flag.copyToEnvironment({
+        id: source.id,
+        targetEnvironment: "prod",
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("developer cannot copy flags (FORBIDDEN)", async () => {
+    const source = await seedFlag({ environment: "staging" });
+
+    await expect(
+      as(developer).flag.copyToEnvironment({
+        id: source.id,
+        targetEnvironment: "prod",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    expect(await db.$count(flags)).toBe(1);
+  });
+
+  it("cannot copy a foreign organization's flag (NOT_FOUND), nothing changes", async () => {
+    const foreign = await seedFlag({
+      projectId: outsiderProjectId,
+      environment: "staging",
+    });
+    const logsBefore = await db.$count(auditLogs);
+
+    await expect(
+      as(admin).flag.copyToEnvironment({
+        id: foreign.id,
+        targetEnvironment: "prod",
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    expect(await db.$count(flags)).toBe(1);
+    expect(await db.$count(auditLogs)).toBe(logsBefore);
+  });
+
+  it("drops the target environment's cache", async () => {
+    const source = await seedFlag({ environment: "staging" });
+    const key = flagsCacheKey(projectId, "prod");
+    await redis.set(key, "[]");
+
+    await as(admin).flag.copyToEnvironment({
+      id: source.id,
+      targetEnvironment: "prod",
+    });
+
+    expect(await redis.exists(key)).toBe(0);
   });
 });

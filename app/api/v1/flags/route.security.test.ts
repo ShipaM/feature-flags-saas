@@ -56,7 +56,6 @@ async function seedKey(projectId: number) {
   await db.insert(apiKeys).values({
     projectId,
     environment: "prod",
-    type: "server",
     name: "t",
     keyPrefix,
     hashedKey,

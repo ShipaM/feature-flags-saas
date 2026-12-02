@@ -108,7 +108,6 @@ describe("apiKeys.create", () => {
     expect(created).toMatchObject({
       projectId,
       environment: "prod",
-      type: "server",
       name: "CI server",
       revokedAt: null,
     });
@@ -129,6 +128,17 @@ describe("apiKeys.create", () => {
     expect(row.hashedKey).toBe(hashApiKey(created.key));
     expect(row.hashedKey).not.toBe(created.key);
     expect(JSON.stringify(row)).not.toContain(created.key);
+  });
+
+  it("always creates a client key, even if another type is requested", async () => {
+    const created = await newKey({ type: "server" });
+
+    const [row] = await db
+      .select()
+      .from(apiKeys)
+      .where(eq(apiKeys.id, created.id));
+
+    expect(row.type).toBe("client");
   });
 
   it.each([
@@ -160,7 +170,6 @@ describe("apiKeys.rotate", () => {
     const old = await newKey({
       name: "CI",
       environment: "staging",
-      type: "client",
     });
 
     const rotated = await as(admin).apiKeys.rotate({ id: old.id });
@@ -171,7 +180,6 @@ describe("apiKeys.rotate", () => {
     expect(rotated).toMatchObject({
       projectId,
       environment: "staging",
-      type: "client",
       name: "CI",
       revokedAt: null,
     });
@@ -231,7 +239,6 @@ describe("apiKeys.list", () => {
         "name",
         "projectId",
         "revokedAt",
-        "type",
       ].sort(),
     );
     expect(JSON.stringify(item)).not.toContain(created.key);

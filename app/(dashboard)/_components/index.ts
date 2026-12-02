@@ -15,6 +15,7 @@ export * from "./confirm-button";
 export * from "./date-time";
 export * from "./env-tabs";
 export * from "./flag-actions";
+export * from "./flag-copy-dialog";
 export * from "./flag-dialog";
 export * from "./flag-form";
 export * from "./flag-list";

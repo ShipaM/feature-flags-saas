@@ -41,7 +41,6 @@ describe("rate limit", () => {
     await db.insert(apiKeys).values({
       projectId: p.id,
       environment: "prod",
-      type: "server",
       name: "t",
       keyPrefix,
       hashedKey,

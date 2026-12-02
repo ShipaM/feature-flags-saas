@@ -70,7 +70,6 @@ async function seedKey(
   await db.insert(apiKeys).values({
     projectId,
     environment,
-    type: "server",
     name: "test",
     keyPrefix,
     hashedKey,

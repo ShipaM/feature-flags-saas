@@ -24,7 +24,6 @@ const state = (
       projectId: 42,
       name: "Backend",
       environment: "dev",
-      type: "server",
       keyPrefix: "ff_dev_ab12",
       createdAt: new Date(2026, 0, 5, 14, 30),
       revokedAt: null,
@@ -78,7 +77,6 @@ describe("ApiKeysPanel", () => {
     expect(s.create.run).toHaveBeenCalledWith({
       name: "Mobile",
       environment: "dev",
-      type: "server",
     });
   });
 

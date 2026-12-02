@@ -13,6 +13,8 @@ vi.mock("../_hooks", async (importOriginal) => ({
     return { setEnabled: idle, setRollout: idle, remove: idle };
   },
 }));
+// The copy dialog talks to tRPC; it has its own tests
+vi.mock("./flag-copy-dialog", () => ({ FlagCopyDialog: () => null }));
 
 const flag = (id: number, key: string): Flag => ({
   id,

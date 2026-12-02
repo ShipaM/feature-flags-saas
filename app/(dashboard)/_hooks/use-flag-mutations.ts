@@ -30,5 +30,9 @@ export const useFlagMutations = () => {
     trpc.flag.delete.mutationOptions(feedback("Flag deleted")),
   );
 
-  return { setEnabled, setRollout, remove };
+  const copy = useMutation(
+    trpc.flag.copyToEnvironment.mutationOptions(feedback("Flag copied")),
+  );
+
+  return { setEnabled, setRollout, remove, copy };
 };

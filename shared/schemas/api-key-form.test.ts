@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ENVIRONMENTS, KEY_TYPES } from "@/shared/constants";
+import { ENVIRONMENTS } from "@/shared/constants";
 import { apiKeyFormSchema } from "./api-key-form";
 
-const valid = { name: "Backend", environment: "dev", type: "server" };
+const valid = { name: "Backend", environment: "dev" };
 
 const errorOf = (input: unknown) =>
   apiKeyFormSchema.safeParse(input).error?.issues[0]?.message;
@@ -41,19 +41,9 @@ describe("apiKeyFormSchema", () => {
     );
   });
 
-  it.each(KEY_TYPES)("accepts the %s key type", (type) => {
-    expect(apiKeyFormSchema.safeParse({ ...valid, type }).success).toBe(true);
-  });
-
   it("rejects an unknown environment", () => {
     expect(
       apiKeyFormSchema.safeParse({ ...valid, environment: "qa" }).success,
     ).toBe(false);
-  });
-
-  it("rejects an unknown key type", () => {
-    expect(apiKeyFormSchema.safeParse({ ...valid, type: "mobile" }).success).toBe(
-      false,
-    );
   });
 });

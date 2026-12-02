@@ -12,13 +12,12 @@ const submit = (onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void>) =>
   act(() => onSubmit({ preventDefault() {}, persist() {} } as React.BaseSyntheticEvent));
 
 describe("useApiKeyCreateForm", () => {
-  it("starts with an empty name, dev environment and server type", () => {
+  it("starts with an empty name and dev environment", () => {
     const { result } = renderHook(() => useApiKeyCreateForm(createAction()));
 
     expect(result.current.form.getValues()).toEqual({
       name: "",
       environment: "dev",
-      type: "server",
     });
   });
 
@@ -29,14 +28,12 @@ describe("useApiKeyCreateForm", () => {
     act(() => {
       result.current.form.setValue("name", "Backend");
       result.current.form.setValue("environment", "prod");
-      result.current.form.setValue("type", "client");
     });
     await submit(result.current.onSubmit);
 
     expect(create.run).toHaveBeenCalledWith({
       name: "Backend",
       environment: "prod",
-      type: "client",
     });
     expect(result.current.form.getValues("name")).toBe("");
   });

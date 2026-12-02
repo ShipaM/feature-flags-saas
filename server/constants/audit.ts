@@ -4,6 +4,7 @@ export const AUDIT_ACTIONS = [
   "flag.update",
   "flag.rollout_change", // rollout percentage changed (spec: "Rollout changed")
   "flag.toggle",
+  "flag.environment_override", // values copied from another environment (spec: "Environment override")
   "flag.delete",
   "member.role_update",
 ] as const;
