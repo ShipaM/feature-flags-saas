@@ -68,7 +68,7 @@ export const flagRouter = createTRPCRouter({
         if (isUniqueViolation(e)) {
           throw new TRPCError({
             code: "CONFLICT",
-            message: `Flag "${input.key}" already exists in this project`,
+            message: `Flag "${input.key}" already exists in ${input.environment}`,
           });
         }
         throw e;
