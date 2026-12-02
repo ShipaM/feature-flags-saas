@@ -42,3 +42,6 @@ next-env.d.ts
 
 # progress notes
 PROGRESS.md
+
+# product specification (local only)
+featureFlagSaaSSpecification.md
