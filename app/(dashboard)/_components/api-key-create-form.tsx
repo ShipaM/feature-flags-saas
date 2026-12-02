@@ -7,7 +7,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { ENVIRONMENTS, KEY_TYPES } from "@/shared/constants";
+import { ENVIRONMENTS } from "@/shared/constants";
 import { type CreateApiKey, useApiKeyCreateForm } from "../_hooks";
 
 type ApiKeyCreateFormProps = {
@@ -35,7 +35,7 @@ export const ApiKeyCreateForm: FC<ApiKeyCreateFormProps> = ({ create }) => {
           aria-required
           aria-invalid={!!nameError}
           aria-describedby={nameError ? "key-name-error" : undefined}
-          placeholder="Backend server"
+          placeholder="Web app"
           autoComplete="off"
         />
         {nameError && <FieldError id="key-name-error" errors={[nameError]} />}
@@ -47,17 +47,6 @@ export const ApiKeyCreateForm: FC<ApiKeyCreateFormProps> = ({ create }) => {
           {ENVIRONMENTS.map((env) => (
             <NativeSelectOption key={env} value={env}>
               {env}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </Field>
-
-      <Field className="w-32">
-        <FieldLabel htmlFor="key-type">Type</FieldLabel>
-        <NativeSelect {...register("type")} id="key-type">
-          {KEY_TYPES.map((type) => (
-            <NativeSelectOption key={type} value={type}>
-              {type}
             </NativeSelectOption>
           ))}
         </NativeSelect>

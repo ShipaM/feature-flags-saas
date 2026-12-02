@@ -78,7 +78,6 @@ describe("useApiKeys", () => {
       result.current.create.run({
         name: "Mobile",
         environment: "dev",
-        type: "client",
       }),
     );
 
@@ -86,7 +85,6 @@ describe("useApiKeys", () => {
       projectId: 42,
       name: "Mobile",
       environment: "dev",
-      type: "client",
     });
     expect(result.current.secret).toEqual({
       name: "Mobile",
@@ -104,7 +102,6 @@ describe("useApiKeys", () => {
         result.current.create.run({
           name: "Mobile",
           environment: "dev",
-          type: "client",
         }),
       ).rejects.toThrow("Name taken"),
     );

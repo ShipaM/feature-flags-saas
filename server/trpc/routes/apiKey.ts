@@ -15,7 +15,6 @@ const publicColumns = {
   id: apiKeys.id,
   projectId: apiKeys.projectId,
   environment: apiKeys.environment,
-  type: apiKeys.type,
   name: apiKeys.name,
   keyPrefix: apiKeys.keyPrefix,
   createdAt: apiKeys.createdAt,
@@ -56,7 +55,6 @@ export const apiKeyRouter = createTRPCRouter({
         .values({
           projectId: input.projectId,
           environment: input.environment,
-          type: input.type,
           name: input.name,
           keyPrefix,
           hashedKey,
@@ -123,7 +121,6 @@ export const apiKeyRouter = createTRPCRouter({
           .values({
             projectId: old.projectId,
             environment: old.environment,
-            type: old.type,
             name: old.name,
             keyPrefix,
             hashedKey,

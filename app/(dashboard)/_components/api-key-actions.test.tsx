@@ -10,7 +10,6 @@ const apiKey: ApiKey = {
   projectId: 1,
   name: "Backend",
   environment: "prod",
-  type: "server",
   keyPrefix: "ff_prod_ab12",
   createdAt: new Date(2026, 0, 5, 14, 30),
   revokedAt: null,

@@ -18,8 +18,6 @@ const KEY_STATUS_BADGE = {
 // Derived from ENV_BADGE so the list is complete by construction (key order is kept)
 const ENVIRONMENTS = Object.keys(ENV_BADGE) as readonly Environment[];
 
-const KEY_TYPES = ["server", "client"] as const;
-
 // `satisfies Record<Role, ...>` fails the build if a role is added to the DB enum but not here
 const ROLE_LABEL = {
   owner: "Owner",
@@ -34,7 +32,6 @@ export {
   ENVIRONMENTS,
   ENV_BADGE,
   KEY_STATUS_BADGE,
-  KEY_TYPES,
   ROLE_LABEL,
   ROLES,
 };

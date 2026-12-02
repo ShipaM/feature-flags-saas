@@ -9,7 +9,6 @@ const key = (id: number, name: string, revoked = false): ApiKey => ({
   projectId: 1,
   name,
   environment: "dev",
-  type: "server",
   keyPrefix: `ff_dev_${id}`,
   createdAt: new Date(2026, 0, 5, 14, 30),
   revokedAt: revoked ? new Date(2026, 1, 3) : null,

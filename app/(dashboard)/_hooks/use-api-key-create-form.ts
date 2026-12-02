@@ -14,7 +14,7 @@ export type CreateApiKey = {
 export const useApiKeyCreateForm = (create: CreateApiKey) => {
   const form = useForm<ApiKeyFormValues>({
     resolver: zodResolver(apiKeyFormSchema),
-    defaultValues: { name: "", environment: "dev", type: "server" },
+    defaultValues: { name: "", environment: "dev" },
   });
 
   const onSubmit = form.handleSubmit(async (values) => {

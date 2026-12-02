@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { ENVIRONMENTS, KEY_TYPES } from "@/shared/constants";
+import { ENVIRONMENTS } from "@/shared/constants";
 import { expectNoA11yViolations } from "@/tests/axe";
 import type { CreateApiKey } from "../_hooks";
 import { ApiKeyCreateForm } from "./api-key-create-form";
@@ -14,7 +14,6 @@ const createAction = (overrides: Partial<CreateApiKey> = {}): CreateApiKey => ({
 
 const name = () => screen.getByRole("textbox", { name: "Name" });
 const environment = () => screen.getByRole("combobox", { name: "Environment" });
-const type = () => screen.getByRole("combobox", { name: "Type" });
 const submit = () => screen.getByRole("button", { name: "Create key" });
 
 describe("ApiKeyCreateForm", () => {
@@ -23,11 +22,10 @@ describe("ApiKeyCreateForm", () => {
 
     expect(name()).toHaveValue("");
     expect(environment()).toHaveValue("dev");
-    expect(type()).toHaveValue("server");
     expect(submit()).toBeEnabled();
   });
 
-  it("offers every environment and key type", () => {
+  it("offers every environment", () => {
     render(<ApiKeyCreateForm create={createAction()} />);
 
     const values = (select: HTMLElement) =>
@@ -36,7 +34,6 @@ describe("ApiKeyCreateForm", () => {
         .map((o) => (o as HTMLOptionElement).value);
 
     expect(values(environment())).toEqual([...ENVIRONMENTS]);
-    expect(values(type())).toEqual([...KEY_TYPES]);
   });
 
   it("creates a key with the entered values and clears the form", async () => {
@@ -46,13 +43,11 @@ describe("ApiKeyCreateForm", () => {
 
     await user.type(name(), "Backend");
     await user.selectOptions(environment(), "prod");
-    await user.selectOptions(type(), "client");
     await user.click(submit());
 
     expect(create.run).toHaveBeenCalledWith({
       name: "Backend",
       environment: "prod",
-      type: "client",
     });
     expect(name()).toHaveValue("");
     expect(environment()).toHaveValue("dev");
@@ -154,10 +149,6 @@ describe("ApiKeyCreateForm", () => {
       await user.tab();
 
       expect(environment()).toHaveFocus();
-
-      await user.tab();
-
-      expect(type()).toHaveFocus();
 
       await user.tab();
 
