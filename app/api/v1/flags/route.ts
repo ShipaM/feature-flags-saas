@@ -23,6 +23,26 @@ import { isDbUnavailable } from "@/server/db/errors";
 // never a shared CDN). Fresh for 30s, then usable for 60s more while the client revalidates.
 const CACHE_CONTROL = "private, max-age=30, stale-while-revalidate=60";
 
+// Browser SDKs call this API from other origins. "*" is safe here: the only
+// credential is the Bearer key, and cookies are never allowed cross-origin.
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Expose-Headers": "ETag, Retry-After, X-Cache",
+};
+
+// Preflight: the Authorization header makes the browser ask first
+export function OPTIONS() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      ...CORS_HEADERS,
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, If-None-Match",
+      "Access-Control-Max-Age": "86400",
+    },
+  });
+}
+
 function unauthorized() {
   return Response.json(
     { error: "invalid_api_key" },
@@ -51,9 +71,18 @@ function tooManyRequests(r: RateLimitResult) {
   );
 }
 
+export async function GET(request: Request) {
+  const response = await handleGet(request);
+  // Every answer, errors included, must be readable by the calling page
+  for (const [name, value] of Object.entries(CORS_HEADERS)) {
+    response.headers.set(name, value);
+  }
+  return response;
+}
+
 // GET /api/v1/flags: raw flag data for the project + environment bound to the API key.
 // It does NOT decide who gets a flag: that is the client SDK's job (see ADR-002).
-export async function GET(request: Request) {
+async function handleGet(request: Request) {
   try {
     const auth = await authenticateApiKey(request);
 
