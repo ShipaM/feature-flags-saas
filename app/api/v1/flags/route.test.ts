@@ -11,7 +11,7 @@ import {
   organizations,
   projects,
 } from "@/server/db/schema";
-import { GET } from "./route";
+import { GET, OPTIONS } from "./route";
 
 type Env = (typeof environmentEnum.enumValues)[number];
 
@@ -183,5 +183,24 @@ describe("GET /api/v1/flags", () => {
 
     expect(res.status).toBe(200);
     spy.mockRestore();
+  });
+});
+
+describe("CORS", () => {
+  it("answers the preflight without a key", () => {
+    const res = OPTIONS();
+    expect(res.status).toBe(204);
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    expect(res.headers.get("access-control-allow-headers")).toContain(
+      "Authorization",
+    );
+    expect(res.headers.get("access-control-allow-credentials")).toBeNull();
+  });
+
+  it("lets the calling page read an error answer", async () => {
+    const res = await GET(new Request("http://localhost/api/v1/flags"));
+    expect(res.status).toBe(401);
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    expect(res.headers.get("access-control-expose-headers")).toContain("ETag");
   });
 });
