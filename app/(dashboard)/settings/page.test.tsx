@@ -13,6 +13,7 @@ vi.mock("@/app/(dashboard)/_components", () => ({
   CardSkeleton: () => <div aria-hidden="true" />,
   OrganizationCard: () => <section aria-label="Organization">Acme Inc</section>,
   MembersTable: () => <section aria-label="Members" />,
+  InvitationsPanel: () => <section aria-label="Invitations" />,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -68,6 +69,15 @@ describe("SettingsPage", () => {
     expect(main).toContainElement(
       screen.getByRole("region", { name: "Members" }),
     );
+  });
+
+  it("shows invitations to the owner only", async () => {
+    await renderPage();
+    expect(screen.queryByRole("region", { name: "Invitations" })).toBeNull();
+
+    getCurrentSession.mockResolvedValue(session("owner"));
+    await renderPage();
+    expect(screen.getByRole("region", { name: "Invitations" })).toBeInTheDocument();
   });
 
   it("has no axe violations", async () => {
