@@ -230,7 +230,7 @@ describe("auditLog.list", () => {
 
     it("rejects values outside the allowed lists", async () => {
       await expect(
-        as(admin).auditLog.list({ entity: "project" as never }),
+        as(admin).auditLog.list({ entity: "billing" as never }),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
       await expect(
         as(admin).auditLog.list({ action: "flag.hack" as never }),

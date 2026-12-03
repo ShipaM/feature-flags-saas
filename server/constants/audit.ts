@@ -7,9 +7,13 @@ export const AUDIT_ACTIONS = [
   "flag.environment_override", // values copied from another environment (spec: "Environment override")
   "flag.delete",
   "member.role_update",
+  "project.create",
+  "api_key.create",
+  "api_key.revoke",
+  "api_key.rotate",
 ] as const;
 
-export const AUDIT_ENTITIES = ["flag", "member"] as const;
+export const AUDIT_ENTITIES = ["flag", "member", "project", "api_key"] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];

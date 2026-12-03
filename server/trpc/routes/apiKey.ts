@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { eq, sql } from "drizzle-orm";
 import { generateApiKey } from "@/lib/apiKey";
+import { logAudit } from "@/server/audit/log";
 import { invalidateApiKey } from "@/server/cache/apiKeys";
 import { apiKeys } from "@/server/db/schema";
 import {
@@ -20,6 +21,17 @@ const publicColumns = {
   createdAt: apiKeys.createdAt,
   revokedAt: apiKeys.revokedAt,
 };
+
+// Audit snapshots hold public fields only: the hash is picked out by omission
+const toPublic = (row: typeof apiKeys.$inferSelect) => ({
+  id: row.id,
+  projectId: row.projectId,
+  environment: row.environment,
+  name: row.name,
+  keyPrefix: row.keyPrefix,
+  createdAt: row.createdAt,
+  revokedAt: row.revokedAt,
+});
 
 export const apiKeyRouter = createTRPCRouter({
   list: requireRole("admin")
@@ -50,16 +62,26 @@ export const apiKeyRouter = createTRPCRouter({
         input.environment,
       );
 
-      const [created] = await ctx.db
-        .insert(apiKeys)
-        .values({
-          projectId: input.projectId,
-          environment: input.environment,
-          name: input.name,
-          keyPrefix,
-          hashedKey,
-        })
-        .returning(publicColumns);
+      const created = await ctx.db.transaction(async (tx) => {
+        const [row] = await tx
+          .insert(apiKeys)
+          .values({
+            projectId: input.projectId,
+            environment: input.environment,
+            name: input.name,
+            keyPrefix,
+            hashedKey,
+          })
+          .returning(publicColumns); // no hash, no plaintext in the audit log
+        await logAudit({
+          ctx,
+          tx,
+          action: "api_key.create",
+          entity: "api_key",
+          after: row,
+        });
+        return row;
+      });
 
       return { ...created, key: plaintext };
     }),
@@ -67,78 +89,108 @@ export const apiKeyRouter = createTRPCRouter({
   revoke: requireRole("admin")
     .input(apiKeyIdInput)
     .mutation(async ({ ctx, input }) => {
-      const [row] = await ctx.db
-        .update(apiKeys)
-        .set({
-          // A repeated revoke keeps the original timestamp.
-          revokedAt: sql`coalesce(${apiKeys.revokedAt}, now())`,
-        })
-        .where(
-          ctx.tenant.byProject(apiKeys.projectId, eq(apiKeys.id, input.id)),
-        )
-        // The hash is needed to drop the cache entry.
-        .returning({ ...publicColumns, hashedKey: apiKeys.hashedKey });
+      const row = await ctx.db.transaction(async (tx) => {
+        const [before] = await tx
+          .select(publicColumns)
+          .from(apiKeys)
+          .where(
+            ctx.tenant.byProject(apiKeys.projectId, eq(apiKeys.id, input.id)),
+          )
+          .for("update");
 
-      // Same answer for a missing key and another tenant's key, so neither is revealed.
-      if (!row) throw new TRPCError({ code: "NOT_FOUND" });
+        // Same answer for a missing key and another tenant's key, so neither is revealed.
+        if (!before) throw new TRPCError({ code: "NOT_FOUND" });
 
-      const { hashedKey, ...revoked } = row; // hashedKey must never leave the server
-      await invalidateApiKey(hashedKey);
+        const [updated] = await tx
+          .update(apiKeys)
+          .set({
+            // A repeated revoke keeps the original timestamp.
+            revokedAt: sql`coalesce(${apiKeys.revokedAt}, now())`,
+          })
+          .where(eq(apiKeys.id, input.id))
+          .returning(); // the hash is needed to drop the cache entry
 
-      return revoked;
+        // A repeated revoke changes nothing, so it is not logged
+        if (!before.revokedAt) {
+          await logAudit({
+            ctx,
+            tx,
+            action: "api_key.revoke",
+            entity: "api_key",
+            before,
+            after: toPublic(updated),
+          });
+        }
+        return updated;
+      });
+
+      await invalidateApiKey(row.hashedKey);
+
+      return toPublic(row); // hashedKey must never leave the server
     }),
 
   // Creates a replacement key and revokes the old one.
   rotate: requireRole("admin")
     .input(apiKeyIdInput)
     .mutation(async ({ ctx, input }) => {
-      const { oldHashedKey, ...result } = await ctx.db.transaction(async (tx) => {
-        // The row lock stops two concurrent rotations of the same key.
-        const [old] = await tx
-          .select()
-          .from(apiKeys)
-          .where(
-            ctx.tenant.byProject(apiKeys.projectId, eq(apiKeys.id, input.id)),
-          )
-          .limit(1)
-          .for("update");
+      const { oldHashedKey, ...result } = await ctx.db.transaction(
+        async (tx) => {
+          // The row lock stops two concurrent rotations of the same key.
+          const [old] = await tx
+            .select()
+            .from(apiKeys)
+            .where(
+              ctx.tenant.byProject(apiKeys.projectId, eq(apiKeys.id, input.id)),
+            )
+            .limit(1)
+            .for("update");
 
-        if (!old) throw new TRPCError({ code: "NOT_FOUND" });
+          if (!old) throw new TRPCError({ code: "NOT_FOUND" });
 
-        if (old.revokedAt) {
-          throw new TRPCError({
-            code: "CONFLICT",
-            message: "This key is already revoked",
+          if (old.revokedAt) {
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "This key is already revoked",
+            });
+          }
+
+          const { plaintext, hashedKey, keyPrefix } = generateApiKey(
+            old.environment,
+          );
+
+          const [created] = await tx
+            .insert(apiKeys)
+            .values({
+              projectId: old.projectId,
+              environment: old.environment,
+              name: old.name,
+              keyPrefix,
+              hashedKey,
+            })
+            .returning(publicColumns);
+
+          await tx
+            .update(apiKeys)
+            .set({ revokedAt: sql`now()` })
+            .where(eq(apiKeys.id, old.id));
+
+          await logAudit({
+            ctx,
+            tx,
+            action: "api_key.rotate",
+            entity: "api_key",
+            before: toPublic(old),
+            after: created,
           });
-        }
 
-        const { plaintext, hashedKey, keyPrefix } = generateApiKey(
-          old.environment,
-        );
-
-        const [created] = await tx
-          .insert(apiKeys)
-          .values({
-            projectId: old.projectId,
-            environment: old.environment,
-            name: old.name,
-            keyPrefix,
-            hashedKey,
-          })
-          .returning(publicColumns);
-
-        await tx
-          .update(apiKeys)
-          .set({ revokedAt: sql`now()` })
-          .where(eq(apiKeys.id, old.id));
-
-        return {
-          ...created,
-          key: plaintext,
-          rotatedFromId: old.id,
-          oldHashedKey: old.hashedKey, // internal: stripped before returning
-        };
-      });
+          return {
+            ...created,
+            key: plaintext,
+            rotatedFromId: old.id,
+            oldHashedKey: old.hashedKey, // internal: stripped before returning
+          };
+        },
+      );
 
       await invalidateApiKey(oldHashedKey); // after COMMIT, never inside the transaction
 
