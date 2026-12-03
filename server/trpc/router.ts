@@ -5,6 +5,7 @@ import { projectRouter } from "./routes/project";
 import { apiKeyRouter } from "./routes/apiKey";
 import { auditLogRouter } from "./routes/auditLog";
 import { organizationRouter } from "./routes/organization";
+import { invitationRouter } from "./routes/invitation";
 import { memberRouter } from "./routes/member";
 
 export const appRouter = createTRPCRouter({
@@ -28,6 +29,7 @@ export const appRouter = createTRPCRouter({
   auditLog: auditLogRouter,
   organization: organizationRouter,
   member: memberRouter,
+  invitation: invitationRouter,
 });
 
 // Export ONLY the type. The client infers the whole API from it.

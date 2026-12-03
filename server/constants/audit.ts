@@ -11,9 +11,12 @@ export const AUDIT_ACTIONS = [
   "api_key.create",
   "api_key.revoke",
   "api_key.rotate",
+  "invitation.create",
+  "invitation.revoke",
+  "invitation.accept",
 ] as const;
 
-export const AUDIT_ENTITIES = ["flag", "member", "project", "api_key"] as const;
+export const AUDIT_ENTITIES = ["flag", "member", "project", "api_key", "invitation"] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];

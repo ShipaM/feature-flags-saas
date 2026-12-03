@@ -3,7 +3,12 @@ import { getCurrentSession } from "@/server/auth/session";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { CardSkeleton, MembersTable, OrganizationCard } from "../_components";
+import {
+  CardSkeleton,
+  InvitationsPanel,
+  MembersTable,
+  OrganizationCard,
+} from "../_components";
 
 export const metadata: Metadata = {
   title: "Settings",
@@ -24,6 +29,7 @@ export default async function SettingsPage() {
         <OrganizationCard />
       </Suspense>
       <MembersTable />
+      {session.user.role === "owner" && <InvitationsPanel />}
     </main>
   );
 }

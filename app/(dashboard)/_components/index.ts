@@ -23,6 +23,7 @@ export * from "./flag-row";
 export * from "./flag-table";
 export * from "./flag-table-placeholder";
 export * from "./flag-toggle";
+export * from "./invitations-panel";
 export * from "./member-row";
 export * from "./members-table";
 export * from "./nav-links";

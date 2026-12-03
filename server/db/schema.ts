@@ -112,6 +112,31 @@ export const verifications = pgTable("verifications", {
   updatedAt: updatedAt(),
 });
 
+// invitations: a one-time link that adds a new user to an organization
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    organizationId: integer("organization_id")
+      .references(() => organizations.id)
+      .notNull(),
+    email: varchar("email", { length: 255 }).notNull(),
+    role: userRoleEnum("role").notNull(),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(), // SHA-256 hex
+    createdBy: integer("created_by")
+      .references(() => users.id)
+      .notNull(),
+    createdAt: createdAt(),
+    expiresAt: tz("expires_at").notNull(),
+    acceptedAt: tz("accepted_at"),
+    revokedAt: tz("revoked_at"),
+  },
+  (table) => [
+    index("invitations_organization_id_idx").on(table.organizationId),
+    check("invitations_role_not_owner", sql`${table.role} <> 'owner'`),
+  ],
+);
+
 export const projects = pgTable(
   "projects",
   {
