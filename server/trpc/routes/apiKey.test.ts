@@ -3,7 +3,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { hashApiKey } from "@/lib/apiKey";
 import type { SessionUser } from "@/server/auth/session";
 import { db } from "@/server/db/client";
-import { apiKeys, organizations, projects, users } from "@/server/db/schema";
+import {
+  apiKeys,
+  auditLogs,
+  organizations,
+  projects,
+  users,
+} from "@/server/db/schema";
 import { appRouter } from "@/server/trpc/router";
 import { createCallerFactory } from "@/server/trpc/trpc";
 
@@ -385,5 +391,45 @@ describe("apiKeys.revoke", () => {
     await expect(
       as(admin).apiKeys.revoke({ id: "abc" as never }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+});
+
+describe("audit log of projects and api keys", () => {
+  const logsSince = async (id: number) =>
+    (await db.select().from(auditLogs).orderBy(auditLogs.id)).filter(
+      (row) => row.id > id,
+    );
+  const lastId = async () =>
+    (await db.select().from(auditLogs).orderBy(auditLogs.id)).at(-1)?.id ?? 0;
+
+  it("logs create, rotate and revoke once, without secrets", async () => {
+    const start = await lastId();
+    const created = await as(admin).apiKeys.create({
+      projectId,
+      environment: "dev",
+      name: "audited",
+    });
+    const rotated = await as(admin).apiKeys.rotate({ id: created.id });
+    await as(admin).apiKeys.revoke({ id: rotated.id });
+    await as(admin).apiKeys.revoke({ id: rotated.id }); // repeat: no new row
+
+    const rows = await logsSince(start);
+    expect(rows.map((r) => r.action)).toEqual([
+      "api_key.create",
+      "api_key.rotate",
+      "api_key.revoke",
+    ]);
+    const dump = JSON.stringify(rows);
+    expect(dump).not.toContain(created.key);
+    expect(dump).not.toContain(rotated.key);
+    expect(dump).not.toContain(hashApiKey(created.key));
+    expect(dump).not.toContain("hashedKey");
+  });
+
+  it("logs project creation", async () => {
+    const start = await lastId();
+    await as(admin).project.create({ name: "Audited project" });
+    const rows = await logsSince(start);
+    expect(rows.map((r) => r.action)).toEqual(["project.create"]);
   });
 });

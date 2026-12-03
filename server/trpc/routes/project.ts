@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { logAudit } from "@/server/audit/log";
 import { projects } from "@/server/db/schema";
 import { id } from "../schemas/common";
 import { createTRPCRouter, requireRole, tenantProcedure } from "../trpc";
@@ -33,15 +34,21 @@ export const projectRouter = createTRPCRouter({
 
   create: requireRole("admin")
     .input(z.object({ name: z.string().min(1).max(255) }))
-    .mutation(async ({ ctx, input }) => {
-      const [created] = await ctx.db
-        .insert(projects)
-        .values({
-          name: input.name,
-          organizationId: ctx.tenant.orgId,
-        })
-        .returning();
-
-      return created;
-    }),
+    .mutation(({ ctx, input }) =>
+      // Project + audit row are written in ONE transaction
+      ctx.db.transaction(async (tx) => {
+        const [created] = await tx
+          .insert(projects)
+          .values({ name: input.name, organizationId: ctx.tenant.orgId })
+          .returning();
+        await logAudit({
+          ctx,
+          tx,
+          action: "project.create",
+          entity: "project",
+          after: created,
+        });
+        return created;
+      }),
+    ),
 });
