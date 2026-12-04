@@ -117,6 +117,8 @@ There is no seed script: every account is created through the sign-up form.
 | `BETTER_AUTH_URL` | yes | Public base URL of the app, for example `http://localhost:3000` |
 | `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_NAME`, `REDIS_PASSWORD` | for Docker | Read by `docker-compose.yml` |
 | `CRON_SECRET` | in production | Protects `/api/cron/usage`; Vercel Cron sends it as `Authorization: Bearer <secret>`. Without it the route answers 401 |
+| `FLAGS_CACHE_TTL_SECONDS` | no | How long flags are cached, 1–3600, default `60` |
+| `FLAGS_STALE_TTL_SECONDS` | no | How long the copy used during a database outage lives, 60–604800, default `86400` |
 | `DRIZZLE_LOG` | no | Set to `1` to log SQL text (parameter values are never logged) |
 
 The app validates required variables at start-up and stops with a clear message if one is missing or malformed.
@@ -157,8 +159,8 @@ A user is in the rollout when the flag is `enabled` and their bucket (a hash of 
 **Limits and caching**
 
 - 100 requests per minute per key; 20 failed authentications per minute per IP.
-- Flags are cached in Redis for 60 seconds and API keys for 30 seconds. Changing a flag or revoking a key clears the cache.
-- If the database is down, the last known good answer (up to 1 hour old) is served with `X-Cache: stale` and `Cache-Control: no-store`.
+- Flags are cached in Redis for 60 seconds by default (`FLAGS_CACHE_TTL_SECONDS`) and API keys for 30 seconds. Changing a flag or revoking a key clears the cache.
+- If the database is down, the last known good answer (up to 24 hours old by default, see `FLAGS_STALE_TTL_SECONDS`) is served with `X-Cache: stale` and `Cache-Control: no-store`.
 - Rate limiting fails open: if Redis is unreachable, requests are allowed.
 
 ### With the SDK
