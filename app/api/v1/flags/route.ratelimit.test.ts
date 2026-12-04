@@ -1,9 +1,10 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateApiKey } from "@/lib/apiKey";
 import { redis } from "@/server/cache/redis";
 import { db } from "@/server/db/client";
 import { apiKeys, organizations, projects } from "@/server/db/schema";
 import { resetTables } from "@/tests/reset-tables";
+import { waitForRedis } from "@/tests/redis-ready";
 
 vi.mock("@/server/constants/rateLimit", async (orig) => ({
   ...(await orig<object>()),
@@ -11,6 +12,8 @@ vi.mock("@/server/constants/rateLimit", async (orig) => ({
 }));
 
 import { GET } from "./route"; // import AFTER vi.mock
+
+beforeAll(waitForRedis);
 
 beforeEach(async () => {
   await redis.flushdb(); // reset counters (tests use a separate Redis DB)

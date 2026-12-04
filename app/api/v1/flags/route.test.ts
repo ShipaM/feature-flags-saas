@@ -13,6 +13,7 @@ import {
 } from "@/server/db/schema";
 import { GET, OPTIONS } from "./route";
 import { resetTables } from "@/tests/reset-tables";
+import { waitForRedis } from "@/tests/redis-ready";
 
 type Env = (typeof environmentEnum.enumValues)[number];
 
@@ -20,6 +21,7 @@ let projectA: number;
 let projectB: number;
 
 beforeAll(async () => {
+  await waitForRedis();
   // Stale cache from a previous run could answer for the same flags:1:prod key
   await redis.flushdb(); // safe: tests use Redis database 1 only
   await resetTables(db, "organizations, users, sessions, accounts, verifications, projects, flags, api_keys, audit_logs");

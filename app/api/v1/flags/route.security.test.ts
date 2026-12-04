@@ -1,13 +1,16 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateApiKey } from "@/lib/apiKey";
 import { redis } from "@/server/cache/redis";
 import { db } from "@/server/db/client";
 import { apiKeys, flags, organizations, projects } from "@/server/db/schema";
 import { GET } from "./route";
 import { resetTables } from "@/tests/reset-tables";
+import { waitForRedis } from "@/tests/redis-ready";
 
 let projectA: number;
 let projectB: number;
+
+beforeAll(waitForRedis);
 
 beforeEach(async () => {
   vi.restoreAllMocks();
