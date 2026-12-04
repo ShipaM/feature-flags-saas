@@ -64,7 +64,7 @@ describe("FlagCopyDialog", () => {
     await user.selectOptions(target(dialog), "prod");
 
     expect(dialog).toHaveTextContent(
-      "If the flag exists in prod, its state and rollout will be overwritten.",
+      "If the flag exists in prod, its state, rollout and description will be overwritten.",
     );
   });
 
