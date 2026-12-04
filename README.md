@@ -30,11 +30,13 @@ A multi-tenant service for managing feature flags. Teams create projects, define
 ## Features
 
 - **Self-service sign-up.** Creating an account creates an organization and makes you its owner.
+- **Invitations.** The owner creates a one-time link (valid for 7 days) in **Settings** to add people to the organization.
+- **Usage.** Monthly flag reads against the plan limit, shown to the owner.
 - **Multi-tenancy.** One shared schema; every query is scoped by `organization_id`. A project of another organization looks like a missing one. See [ADR-001](docs/adr/multitenancy.md).
 - **Flags per environment.** On/off switch plus a rollout percentage from 0 to 100. Keys use lowercase letters, digits, hyphens and underscores (`new_checkout`).
 - **Deterministic rollout.** The same user always lands in the same bucket (FNV-1a hash, 100 buckets), on the server and in the SDK. See [ADR-002](docs/adr/rollout-hashing.md).
 - **API keys.** Created per project and environment, shown once, stored only as a SHA-256 hash. Keys can be revoked or rotated.
-- **Audit log.** An append-only history of flag and member changes (database triggers reject `UPDATE`, `DELETE` and `TRUNCATE`).
+- **Audit log.** An append-only history of project, flag, API key, member and invitation changes (database triggers reject `UPDATE`, `DELETE` and `TRUNCATE`).
 - **Public read API** with ETag/304 caching, per-key rate limits and a stale-cache fallback when the database is down.
 - **Accessible UI.** Labelled sliders, announced errors, captioned tables, page titles for every page.
 
@@ -164,6 +166,7 @@ A user is in the rollout when the flag is `enabled` and their bucket (a hash of 
 - If the database is down, the last known good answer (up to 24 hours old by default, see `FLAGS_STALE_TTL_SECONDS`) is served with `X-Cache: stale` and `Cache-Control: no-store`.
 - Rate limiting fails open: if Redis is unreachable, requests are allowed.
 - Sign-in attempts per 15 minutes: 5 per email and address, 20 per address, 50 per email.
+- Per address and hour: 5 sign-ups and 10 attempts to accept an invitation.
 
 ### With the SDK
 
@@ -189,12 +192,12 @@ A user belongs to exactly one organization and has one role.
 
 | Role | What they can do |
 | --- | --- |
-| `owner` | Everything an admin can, plus change members' roles |
+| `owner` | Everything an admin can, plus change members' roles, invite people and see usage |
 | `admin` | Create projects, flags and API keys, toggle and delete flags, read the audit log, list members |
 | `developer` | Read projects and flags |
 | `readonly` | Read production flags only |
 
-Sign-up always creates an `owner`. Inviting other people into an existing organization is not implemented yet (see [Known limitations](#known-limitations)).
+Sign-up always creates a new organization and its `owner`. Other people join through an invitation: the owner creates a link in **Settings** and sends it to them (the app does not send email).
 
 ## Scripts
 
@@ -228,7 +231,9 @@ Server tests run against a real Postgres and Redis, so tests exercise actual SQL
 
 2. Create the test database once: `node scripts/create-test-db.mjs`
 3. Run `npm test`. Migrations are applied automatically before the run.
-4. Run `npm run test:components` separately: it is **not** part of `npm test`.
+4. Run `npm run test:components` and `npm run test:unit` separately: they are **not** part of `npm test`.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the type check, lint, all three test suites and the build on every pull request and on every push to `master`.
 
 If type checking complains about `PageProps` or `LayoutProps` in a fresh clone, run `npx next typegen` first; Next.js generates those types.
 
@@ -236,17 +241,19 @@ If type checking complains about `PageProps` or `LayoutProps` in a fresh clone, 
 
 ```text
 app/
-  (auth)/            login and sign-up pages and server actions
-  (dashboard)/       projects, flags, API keys, members, audit log, settings
+  (auth)/            login, sign-up and invitation pages and server actions
+  (dashboard)/       projects, flags, API keys, members, audit log, settings, usage
   api/
     v1/flags/        public flags API
     trpc/            tRPC endpoint for the dashboard
     auth/            Better Auth endpoint
+    cron/usage/      daily copy of read counts to the database
 components/ui/       shadcn/ui primitives
 hooks/               shared React hooks (shadcn/ui)
 lib/                 rollout hashing, API key helpers, ETag, tRPC client
 server/
-  auth/              Better Auth config, sessions, roles, sign-up
+  auth/              Better Auth config, sessions, roles, sign-up, invitations, sign-in limit
+  billing/           usage counts and plan limits
   cache/             Redis caches, stale fallback, rate limits, usage counter
   db/                Drizzle schema and client
   trpc/              routers, schemas, tenant helpers
@@ -262,7 +269,7 @@ tests/               test setup and cross-cutting tests
 - **Tenant isolation** is enforced in one place: every tRPC procedure gets a tenant helper that adds the organization filter, and cross-tenant lookups return `NOT_FOUND`.
 - **Data integrity lives in the database too:** a `CHECK` constraint keeps `rollout` within 0–100 and triggers make `audit_logs` append-only (no `UPDATE`, `DELETE` or `TRUNCATE`).
 - **Redis failures are non-fatal:** the client has no offline queue and a 500 ms command timeout; caching and rate limiting degrade instead of blocking requests.
-- **Security log:** rejected keys, rate limits, database outages and stale answers are written as JSON lines (`console.warn`) without secrets.
+- **Security log:** rejected keys, rate limits (including sign-in), database outages and stale answers are written as JSON lines (`console.warn`) without secrets.
 - **Errors in production** hide internal messages from tRPC responses.
 
 ## Deployment
@@ -276,12 +283,15 @@ The app is a standard Next.js project and runs on Vercel or any Node host.
 
 ## Known limitations
 
-- No invitations: you cannot add people to an existing organization except by editing the database.
-- Sign-up does not verify email addresses and is rate limited by IP only (the address comes from `x-forwarded-for`).
+- Invitation links are not emailed: the owner copies and sends them.
+- A user belongs to one organization; an email that already has an account cannot accept an invitation.
+- Members cannot be removed, and organizations and projects cannot be renamed or deleted.
+- Sign-up does not verify email addresses.
 - No password reset.
-- The SDK fetches flags once and does not use ETag or retry on 429 and 503.
-- Read counts per project and day are kept in Redis only; nothing consumes them yet.
-- There is no CI workflow in the repository.
+- Rate limits take the client address from `x-forwarded-for`; check this on hosts other than Vercel.
+- Plan limits only show a warning. No payments are processed and there is no screen for changing the plan.
+- Read counts that have not yet been copied to the database are lost if Redis loses its data.
+- The SDK has no automatic retry after 429 or 503; a later `getFlags()` call tries again.
 
 ## Related projects
 

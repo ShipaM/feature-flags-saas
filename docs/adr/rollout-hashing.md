@@ -17,7 +17,8 @@ in lib/hashRollout.ts, with no dependency on the DB.
 - Bucket: hash % 100 (0 to 99)
 - Enabled if bucket < rolloutPercentage
 - Explicitly: <= 0 -> false, >= 100 -> true, NaN -> false
-- The contract is pinned by "golden" values in lib/hashRollout.test.ts
+- The contract is pinned by "golden" values in lib/hashRollout.test.ts,
+  and shared with the SDK in lib/hashRollout.golden.test.ts
 
 ## Alternatives
 

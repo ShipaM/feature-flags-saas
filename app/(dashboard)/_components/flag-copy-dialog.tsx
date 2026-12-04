@@ -52,8 +52,8 @@ export const FlagCopyDialog: FC<FlagCopyDialogProps> = ({ flag }) => {
         <AlertDialogHeader>
           <AlertDialogTitle>Copy flag {flag.key}?</AlertDialogTitle>
           <AlertDialogDescription>
-            If the flag exists in {target}, its state and rollout will be
-            overwritten.
+            If the flag exists in {target}, its state, rollout and description
+            will be overwritten.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <Field>
