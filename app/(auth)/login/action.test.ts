@@ -84,7 +84,18 @@ describe("loginAction", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it.each(["FORBIDDEN", "TOO_MANY_REQUESTS", "INTERNAL_SERVER_ERROR"] as const)(
+  it("TOO_MANY_REQUESTS -> says to wait", async () => {
+    signInEmail.mockRejectedValue(new APIError("TOO_MANY_REQUESTS"));
+
+    await expect(
+      loginAction(null, form({ email: "a@b.co", password: "x" })),
+    ).resolves.toEqual({
+      error: "Too many sign-in attempts. Try again in 15 minutes.",
+      email: "a@b.co",
+    });
+  });
+
+  it.each(["FORBIDDEN", "INTERNAL_SERVER_ERROR"] as const)(
     "other APIError (%s) -> generic message",
     async (status) => {
       signInEmail.mockRejectedValue(new APIError(status));

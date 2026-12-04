@@ -162,6 +162,7 @@ A user is in the rollout when the flag is `enabled` and their bucket (a hash of 
 - Flags are cached in Redis for 60 seconds by default (`FLAGS_CACHE_TTL_SECONDS`) and API keys for 30 seconds. Changing a flag or revoking a key clears the cache.
 - If the database is down, the last known good answer (up to 24 hours old by default, see `FLAGS_STALE_TTL_SECONDS`) is served with `X-Cache: stale` and `Cache-Control: no-store`.
 - Rate limiting fails open: if Redis is unreachable, requests are allowed.
+- Sign-in attempts per 15 minutes: 5 per email and address, 20 per address, 50 per email.
 
 ### With the SDK
 

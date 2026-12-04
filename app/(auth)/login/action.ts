@@ -28,7 +28,9 @@ export async function loginAction(
         error:
           error.status === "UNAUTHORIZED"
             ? "Invalid email or password"
-            : "Something went wrong, please try again",
+            : error.status === "TOO_MANY_REQUESTS"
+              ? "Too many sign-in attempts. Try again in 15 minutes."
+              : "Something went wrong, please try again",
         email,
       };
     }
