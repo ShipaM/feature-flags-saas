@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   acceptInvitation,
@@ -14,6 +14,7 @@ import {
 } from "@/server/db/schema";
 import { appRouter } from "@/server/trpc/router";
 import { createCallerFactory } from "@/server/trpc/trpc";
+import { resetTables } from "@/tests/reset-tables";
 
 const createCaller = createCallerFactory(appRouter);
 const as = (user: SessionUser) =>
@@ -29,8 +30,9 @@ const invite = (email = "new@t.test") =>
   as(owner).invitation.create({ email, role: "developer" });
 
 beforeEach(async () => {
-  await db.execute(
-    sql`TRUNCATE organizations, users, accounts, invitations, audit_logs RESTART IDENTITY CASCADE`,
+  await resetTables(
+    db,
+    "organizations, users, accounts, invitations, audit_logs",
   );
   const [a, b] = await db
     .insert(organizations)

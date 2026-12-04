@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { hashApiKey } from "@/lib/apiKey";
 import type { SessionUser } from "@/server/auth/session";
@@ -12,6 +12,7 @@ import {
 } from "@/server/db/schema";
 import { appRouter } from "@/server/trpc/router";
 import { createCallerFactory } from "@/server/trpc/trpc";
+import { resetTables } from "@/tests/reset-tables";
 
 const createCaller = createCallerFactory(appRouter);
 
@@ -27,9 +28,9 @@ let otherProjectId: number; // second project of the same organization
 let outsiderProjectId: number; // project of another organization
 
 beforeAll(async () => {
-  await db.execute(
-    sql`TRUNCATE organizations, users, sessions, accounts,
-verifications, projects, flags, api_keys, audit_logs RESTART IDENTITY CASCADE`,
+  await resetTables(
+    db,
+    "organizations, users, sessions, accounts, verifications, projects, flags, api_keys, audit_logs",
   );
 
   const [org, otherOrg] = await db
@@ -83,7 +84,7 @@ verifications, projects, flags, api_keys, audit_logs RESTART IDENTITY CASCADE`,
 
 beforeEach(async () => {
   // Every test starts with an empty api_keys table
-  await db.execute(sql`TRUNCATE api_keys RESTART IDENTITY CASCADE`);
+  await resetTables(db, "api_keys");
 });
 
 afterAll(async () => {

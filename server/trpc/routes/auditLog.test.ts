@@ -5,6 +5,7 @@ import { db } from "@/server/db/client";
 import { auditLogs, organizations, projects, users } from "@/server/db/schema";
 import { appRouter } from "@/server/trpc/router";
 import { createCallerFactory } from "@/server/trpc/trpc";
+import { resetTables } from "@/tests/reset-tables";
 
 const createCaller = createCallerFactory(appRouter);
 
@@ -19,9 +20,9 @@ let projectId: number;
 let outsiderProjectId: number; // project of another organization
 
 beforeAll(async () => {
-  await db.execute(
-    sql`TRUNCATE organizations, users, sessions, accounts,
-verifications, projects, flags, api_keys, audit_logs RESTART IDENTITY CASCADE`,
+  await resetTables(
+    db,
+    "organizations, users, sessions, accounts, verifications, projects, flags, api_keys, audit_logs",
   );
 
   const [org, otherOrg] = await db
@@ -71,9 +72,8 @@ verifications, projects, flags, api_keys, audit_logs RESTART IDENTITY CASCADE`,
 });
 
 beforeEach(async () => {
-  // TRUNCATE is allowed on audit_logs (the trigger blocks only UPDATE / DELETE);
   // RESTART IDENTITY makes the ids in the pagination test predictable
-  await db.execute(sql`TRUNCATE flags, audit_logs RESTART IDENTITY CASCADE`);
+  await resetTables(db, "flags, audit_logs");
 });
 
 afterAll(async () => {
@@ -102,6 +102,23 @@ describe("audit log records", () => {
     await expect(
       db.execute(sql`UPDATE audit_logs SET action = 'hacked'`),
     ).rejects.toThrow();
+  });
+  it("TRUNCATE is rejected by the database, directly and through CASCADE", async () => {
+    await as(admin).flag.create({ projectId, key: "k", environment: "dev" });
+    for (const statement of [
+      sql`TRUNCATE audit_logs`,
+      sql`TRUNCATE organizations CASCADE`,
+      sql`TRUNCATE users CASCADE`,
+    ]) {
+      await expect(db.execute(statement)).rejects.toMatchObject({
+        cause: { message: expect.stringContaining("append-only: TRUNCATE") },
+      });
+    }
+    expect(await db.select().from(auditLogs)).toHaveLength(1);
+  });
+  it("the test reset leaves the protection switched on", async () => {
+    await resetTables(db, "audit_logs");
+    await expect(db.execute(sql`TRUNCATE audit_logs`)).rejects.toThrow();
   });
   it("DELETE is rejected by the database", async () => {
     await as(admin).flag.create({ projectId, key: "k", environment: "dev" });

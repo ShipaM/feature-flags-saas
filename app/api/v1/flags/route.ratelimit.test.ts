@@ -1,9 +1,9 @@
-import { sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateApiKey } from "@/lib/apiKey";
 import { redis } from "@/server/cache/redis";
 import { db } from "@/server/db/client";
 import { apiKeys, organizations, projects } from "@/server/db/schema";
+import { resetTables } from "@/tests/reset-tables";
 
 vi.mock("@/server/constants/rateLimit", async (orig) => ({
   ...(await orig<object>()),
@@ -14,9 +14,7 @@ import { GET } from "./route"; // import AFTER vi.mock
 
 beforeEach(async () => {
   await redis.flushdb(); // reset counters (tests use a separate Redis DB)
-  await db.execute(
-    sql`TRUNCATE organizations, projects, api_keys RESTART IDENTITY CASCADE`,
-  );
+  await resetTables(db, "organizations, projects, api_keys");
 });
 
 afterAll(async () => {

@@ -1,10 +1,10 @@
-import { sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateApiKey } from "@/lib/apiKey";
 import { redis } from "@/server/cache/redis";
 import { db } from "@/server/db/client";
 import { apiKeys, flags, organizations, projects } from "@/server/db/schema";
 import { GET } from "./route";
+import { resetTables } from "@/tests/reset-tables";
 
 let projectA: number;
 let projectB: number;
@@ -12,9 +12,7 @@ let projectB: number;
 beforeEach(async () => {
   vi.restoreAllMocks();
   await redis.flushdb(); // safe: tests use Redis database 1 only
-  await db.execute(
-    sql`TRUNCATE organizations, projects, flags, api_keys RESTART IDENTITY CASCADE`,
-  );
+  await resetTables(db, "organizations, projects, flags, api_keys");
   const [org] = await db
     .insert(organizations)
     .values({ name: "Org" })

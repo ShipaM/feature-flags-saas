@@ -1,10 +1,11 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { SessionUser } from "@/server/auth/session";
 import { db } from "@/server/db/client";
 import { auditLogs, organizations, users } from "@/server/db/schema";
 import { appRouter } from "@/server/trpc/router";
 import { createCallerFactory } from "@/server/trpc/trpc";
+import { resetTables } from "@/tests/reset-tables";
 
 const createCaller = createCallerFactory(appRouter);
 
@@ -27,9 +28,9 @@ async function roleOf(id: number) {
 }
 
 beforeAll(async () => {
-  await db.execute(
-    sql`TRUNCATE organizations, users, sessions, accounts,
-verifications, projects, flags, api_keys, audit_logs RESTART IDENTITY CASCADE`,
+  await resetTables(
+    db,
+    "organizations, users, sessions, accounts, verifications, projects, flags, api_keys, audit_logs",
   );
 
   const [org, otherOrg] = await db
@@ -80,7 +81,7 @@ beforeEach(async () => {
       .set({ role: user.role })
       .where(eq(users.id, user.id));
   }
-  await db.execute(sql`TRUNCATE audit_logs RESTART IDENTITY CASCADE`);
+  await resetTables(db, "audit_logs");
 });
 
 afterAll(async () => {

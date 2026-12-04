@@ -33,7 +33,7 @@ A multi-tenant service for managing feature flags. Teams create projects, define
 - **Flags per environment.** On/off switch plus a rollout percentage from 0 to 100. Keys use lowercase letters, digits, hyphens and underscores (`new_checkout`).
 - **Deterministic rollout.** The same user always lands in the same bucket (FNV-1a hash, 100 buckets), on the server and in the SDK. See [ADR-002](docs/adr/rollout-hashing.md).
 - **API keys.** Created per project and environment, shown once, stored only as a SHA-256 hash. Keys can be revoked or rotated.
-- **Audit log.** An append-only history of flag and member changes (enforced by a database trigger).
+- **Audit log.** An append-only history of flag and member changes (database triggers reject `UPDATE`, `DELETE` and `TRUNCATE`).
 - **Public read API** with ETag/304 caching, per-key rate limits and a stale-cache fallback when the database is down.
 - **Accessible UI.** Labelled sliders, announced errors, captioned tables, page titles for every page.
 
@@ -256,7 +256,7 @@ tests/               test setup and cross-cutting tests
 ## Architecture notes
 
 - **Tenant isolation** is enforced in one place: every tRPC procedure gets a tenant helper that adds the organization filter, and cross-tenant lookups return `NOT_FOUND`.
-- **Data integrity lives in the database too:** a `CHECK` constraint keeps `rollout` within 0–100 and a trigger makes `audit_logs` append-only.
+- **Data integrity lives in the database too:** a `CHECK` constraint keeps `rollout` within 0–100 and triggers make `audit_logs` append-only (no `UPDATE`, `DELETE` or `TRUNCATE`).
 - **Redis failures are non-fatal:** the client has no offline queue and a 500 ms command timeout; caching and rate limiting degrade instead of blocking requests.
 - **Security log:** rejected keys, rate limits, database outages and stale answers are written as JSON lines (`console.warn`) without secrets.
 - **Errors in production** hide internal messages from tRPC responses.
