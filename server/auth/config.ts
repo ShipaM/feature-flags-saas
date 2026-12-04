@@ -1,7 +1,9 @@
 import "server-only";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { isLoginAllowed } from "@/server/auth/loginLimit";
 import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
 import { env } from "@/server/env";
@@ -38,6 +40,18 @@ export const auth = betterAuth({
         input: false,
       },
     },
+  },
+  // Runs for both ways of signing in: our server action and POST /api/auth/sign-in/email
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-in/email") return;
+      const email = String(ctx.body?.email ?? "");
+      if (!(await isLoginAllowed(email, ctx.headers))) {
+        throw new APIError("TOO_MANY_REQUESTS", {
+          message: "Too many sign-in attempts. Try again later.",
+        });
+      }
+    }),
   },
   // Must be the LAST plugin: lets Server Actions set the session cookie
   plugins: [nextCookies()],
