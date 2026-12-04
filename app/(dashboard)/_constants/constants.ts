@@ -9,6 +9,7 @@ export const LINKS = [
   { href: "/organizations", label: "Organizations", minRole: "readonly" },
   { href: "/audit-log", label: "Audit log", minRole: "admin" },
   { href: "/settings", label: "Settings", minRole: "admin" },
+  { href: "/usage", label: "Usage", minRole: "owner" },
 ] as const satisfies readonly LinkType[];
 
 export const ACTION_BADGE = {

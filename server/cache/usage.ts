@@ -1,7 +1,8 @@
 import { redis } from "./redis";
 
-// 45 days: the monthly billing job has time to collect the counters
-const USAGE_TTL_SECONDS = 60 * 60 * 24 * 45;
+// 45 days: plenty of time to copy the counters into the database (see server/billing/usage.ts)
+export const USAGE_RETENTION_DAYS = 45;
+const USAGE_TTL_SECONDS = 60 * 60 * 24 * USAGE_RETENTION_DAYS;
 
 // Daily counter per project, e.g. usage:1:2026-11-19 (UTC date)
 export const usageKey = (projectId: number, date: Date = new Date()) =>

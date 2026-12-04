@@ -35,4 +35,6 @@ export * from "./table-empty-row";
 export * from "./table-frame";
 export * from "./table-pagination";
 export * from "./table-skeleton";
+export * from "./usage-panel";
+export * from "./usage-table";
 export * from "./user-menu";

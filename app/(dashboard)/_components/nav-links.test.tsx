@@ -7,8 +7,20 @@ import { NavLinks } from "./nav-links";
 const linkNames = () => screen.getAllByRole("link").map((l) => l.textContent);
 
 describe("NavLinks", () => {
-  it.each<Role>(["owner", "admin"])("shows every link to %s", (role) => {
-    render(<NavLinks role={role} />);
+  it("shows every link to the owner", () => {
+    render(<NavLinks role="owner" />);
+
+    expect(linkNames()).toEqual([
+      "Projects",
+      "Organizations",
+      "Audit log",
+      "Settings",
+      "Usage",
+    ]);
+  });
+
+  it("hides billing from an admin", () => {
+    render(<NavLinks role="admin" />);
 
     expect(linkNames()).toEqual([
       "Projects",
