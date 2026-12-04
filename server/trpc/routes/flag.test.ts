@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { SessionUser } from "@/server/auth/session";
 import { flagsCacheKey } from "@/server/cache/flags";
@@ -13,6 +13,7 @@ import {
 } from "@/server/db/schema";
 import { appRouter } from "@/server/trpc/router";
 import { createCallerFactory } from "@/server/trpc/trpc";
+import { resetTables } from "@/tests/reset-tables";
 
 const createCaller = createCallerFactory(appRouter);
 
@@ -47,10 +48,7 @@ async function seedFlag(values: Partial<typeof flags.$inferInsert> = {}) {
 }
 
 beforeAll(async () => {
-  await db.execute(
-    sql`TRUNCATE organizations, users, sessions, accounts,
-verifications, projects, flags, api_keys, audit_logs RESTART IDENTITY CASCADE`,
-  );
+  await resetTables(db, "organizations, users, sessions, accounts, verifications, projects, flags, api_keys, audit_logs");
 
   const [org, otherOrg] = await db
     .insert(organizations)
@@ -105,7 +103,7 @@ verifications, projects, flags, api_keys, audit_logs RESTART IDENTITY CASCADE`,
 
 beforeEach(async () => {
   // Every test starts with an empty flags table
-  await db.execute(sql`TRUNCATE flags RESTART IDENTITY CASCADE`);
+  await resetTables(db, "flags");
 });
 
 afterAll(async () => {

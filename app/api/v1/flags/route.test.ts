@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateApiKey, hashApiKey } from "@/lib/apiKey";
 import { invalidateApiKey } from "@/server/cache/apiKeys";
@@ -12,6 +12,7 @@ import {
   projects,
 } from "@/server/db/schema";
 import { GET, OPTIONS } from "./route";
+import { resetTables } from "@/tests/reset-tables";
 
 type Env = (typeof environmentEnum.enumValues)[number];
 
@@ -21,10 +22,7 @@ let projectB: number;
 beforeAll(async () => {
   // Stale cache from a previous run could answer for the same flags:1:prod key
   await redis.flushdb(); // safe: tests use Redis database 1 only
-  await db.execute(
-    sql`TRUNCATE organizations, users, sessions, accounts,
-verifications, projects, flags, api_keys, audit_logs RESTART IDENTITY CASCADE`,
-  );
+  await resetTables(db, "organizations, users, sessions, accounts, verifications, projects, flags, api_keys, audit_logs");
 
   const [org] = await db
     .insert(organizations)
@@ -52,7 +50,7 @@ verifications, projects, flags, api_keys, audit_logs RESTART IDENTITY CASCADE`,
 
 beforeEach(async () => {
   // Every test starts with an empty api_keys table
-  await db.execute(sql`TRUNCATE api_keys RESTART IDENTITY CASCADE`);
+  await resetTables(db, "api_keys");
 });
 
 afterAll(async () => {

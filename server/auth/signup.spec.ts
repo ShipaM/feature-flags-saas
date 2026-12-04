@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { verifyPassword } from "better-auth/crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createOrganizationWithOwner } from "@/server/auth/signup";
@@ -7,6 +7,7 @@ import { db } from "@/server/db/client";
 import { isUniqueViolation } from "@/server/db/errors";
 import { accounts, organizations, users } from "@/server/db/schema";
 import { signupSchema } from "@/shared/schemas/signup";
+import { resetTables } from "@/tests/reset-tables";
 
 const valid = {
   organizationName: "Acme Inc.",
@@ -16,7 +17,7 @@ const valid = {
 };
 
 beforeEach(async () => {
-  await db.execute(sql`TRUNCATE organizations, users RESTART IDENTITY CASCADE`);
+  await resetTables(db, "organizations, users");
 });
 
 describe("createOrganizationWithOwner", () => {

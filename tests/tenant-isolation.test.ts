@@ -1,10 +1,11 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SessionUser } from "@/server/auth/session";
 import { db } from "@/server/db/client";
 import { flags, organizations, projects, users } from "@/server/db/schema";
 import { appRouter } from "@/server/trpc/router";
 import { createCallerFactory } from "@/server/trpc/trpc";
+import { resetTables } from "@/tests/reset-tables";
 
 const createCaller = createCallerFactory(appRouter);
 
@@ -19,9 +20,9 @@ let flagB: number;
 
 beforeAll(async () => {
   // Start with a clean database and predictable IDs
-  await db.execute(
-    sql`TRUNCATE organizations, users, sessions, accounts,
-verifications, projects, flags, api_keys, audit_logs RESTART IDENTITY CASCADE`,
+  await resetTables(
+    db,
+    "organizations, users, sessions, accounts, verifications, projects, flags, api_keys, audit_logs",
   );
 
   const [orgA, orgB] = await db

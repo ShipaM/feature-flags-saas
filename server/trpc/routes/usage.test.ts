@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { GET } from "@/app/api/cron/usage/route";
 import type { SessionUser } from "@/server/auth/session";
@@ -9,6 +9,7 @@ import { db } from "@/server/db/client";
 import { organizations, projects, usageDaily, users } from "@/server/db/schema";
 import { appRouter } from "@/server/trpc/router";
 import { createCallerFactory } from "@/server/trpc/trpc";
+import { resetTables } from "@/tests/reset-tables";
 
 const createCaller = createCallerFactory(appRouter);
 const as = (user: SessionUser) =>
@@ -23,9 +24,7 @@ beforeEach(async () => {
   if (redis.status !== "ready")
     await new Promise((done) => redis.once("ready", done));
   await redis.flushdb(); // the test Redis database (/1)
-  await db.execute(
-    sql`TRUNCATE organizations, users, projects, usage_daily RESTART IDENTITY CASCADE`,
-  );
+  await resetTables(db, "organizations, users, projects, usage_daily");
   const [a, b] = await db
     .insert(organizations)
     .values([{ name: "A" }, { name: "B" }])
