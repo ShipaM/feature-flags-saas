@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Throwaway values for the temporary databases of this job. Not secrets
+env:
+  DATABASE_URL: postgres://flags:ci-password@localhost:5432/flags_test
+  REDIS_URL: redis://localhost:6379/1
+  BETTER_AUTH_SECRET: ci-only-secret-0123456789abcdef0123
+  BETTER_AUTH_URL: http://localhost:3000
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: flags
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: flags_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U flags -d flags_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Write .env.test for the test runner
+        run: printf '%s\n' "DATABASE_URL=$DATABASE_URL" "REDIS_URL=$REDIS_URL" "BETTER_AUTH_SECRET=$BETTER_AUTH_SECRET" "BETTER_AUTH_URL=$BETTER_AUTH_URL" > .env.test
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:components
+      - run: npm run test:unit
+      - run: npm run build

@@ -4,6 +4,7 @@ A multi-tenant service for managing feature flags. Teams create projects, define
 
 **Live demo:** <https://feature-flags-saas.vercel.app> (sign up at `/signup`, no invitation needed)
 
+[![CI](https://github.com/ShipaM/feature-flags-saas/actions/workflows/ci.yml/badge.svg)](https://github.com/ShipaM/feature-flags-saas/actions/workflows/ci.yml)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791)
