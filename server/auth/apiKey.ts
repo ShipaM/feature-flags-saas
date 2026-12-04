@@ -8,6 +8,7 @@ import {
 import {
   getCachedApiKey,
   getStaleApiKey,
+  invalidateApiKey,
   setCachedApiKey,
 } from "@/server/cache/apiKeys";
 import { db } from "@/server/db";
@@ -65,5 +66,8 @@ export async function authenticateApiKey(
   }
 
   if (row) await setCachedApiKey(hash, row);
+  // The database says this key is not valid: drop any leftover copy (for example if
+  // Redis was unreachable during revoke), so a later DB outage cannot bring it back
+  else await invalidateApiKey(hash);
   return row ?? null;
 }
