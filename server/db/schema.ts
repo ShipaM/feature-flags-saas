@@ -2,11 +2,13 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -17,6 +19,8 @@ import type {
   AuditEntity,
   AuditSnapshot,
 } from "@/server/constants/audit";
+
+export const planEnum = pgEnum("plan", ["free", "pro"]);
 
 export const userRoleEnum = pgEnum("user_role", [
   "owner",
@@ -45,6 +49,8 @@ const updatedAt = () =>
 export const organizations = pgTable("organizations", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   name: varchar("name", { length: 255 }).notNull(),
+  // The organization is the billing subject. Changed by the operator: there is no payment provider yet
+  plan: planEnum("plan").notNull().default("free"),
   createdAt: createdAt(),
 });
 
@@ -147,6 +153,22 @@ export const projects = pgTable(
     name: varchar("name", { length: 255 }).notNull(),
   },
   (table) => [index("projects_organization_id_idx").on(table.organizationId)],
+);
+
+// Flag read requests per project and UTC day: the permanent copy of the Redis counters
+export const usageDaily = pgTable(
+  "usage_daily",
+  {
+    projectId: integer("project_id")
+      .references(() => projects.id)
+      .notNull(),
+    day: date("day").notNull(),
+    reads: integer("reads").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.day] }),
+    check("usage_daily_reads_positive", sql`${table.reads} > 0`),
+  ],
 );
 
 export const flags = pgTable(

@@ -6,6 +6,7 @@ import { apiKeyRouter } from "./routes/apiKey";
 import { auditLogRouter } from "./routes/auditLog";
 import { organizationRouter } from "./routes/organization";
 import { invitationRouter } from "./routes/invitation";
+import { usageRouter } from "./routes/usage";
 import { memberRouter } from "./routes/member";
 
 export const appRouter = createTRPCRouter({
@@ -29,6 +30,7 @@ export const appRouter = createTRPCRouter({
   auditLog: auditLogRouter,
   organization: organizationRouter,
   member: memberRouter,
+  usage: usageRouter,
   invitation: invitationRouter,
 });
 

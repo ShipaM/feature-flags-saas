@@ -116,9 +116,14 @@ There is no seed script: every account is created through the sign-up form.
 | `BETTER_AUTH_SECRET` | yes | Signs sessions, at least 32 characters |
 | `BETTER_AUTH_URL` | yes | Public base URL of the app, for example `http://localhost:3000` |
 | `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_NAME`, `REDIS_PASSWORD` | for Docker | Read by `docker-compose.yml` |
+| `CRON_SECRET` | in production | Protects `/api/cron/usage`; Vercel Cron sends it as `Authorization: Bearer <secret>`. Without it the route answers 401 |
 | `DRIZZLE_LOG` | no | Set to `1` to log SQL text (parameter values are never logged) |
 
 The app validates required variables at start-up and stops with a clear message if one is missing or malformed.
+
+## Usage and billing
+
+Flag reads (200 and 304) are counted in Redis and copied to the `usage_daily` table when the owner opens **Usage** and once a day by `/api/cron/usage` (see `vercel.json`). Set `CRON_SECRET` in production, otherwise the cron route answers 401. Plan limits are in `shared/constants/plans.ts`; exceeding one only shows a warning. No payments are processed.
 
 ## Using the flags API
 
@@ -261,7 +266,7 @@ tests/               test setup and cross-cutting tests
 The app is a standard Next.js project and runs on Vercel or any Node host.
 
 1. Provide PostgreSQL 16 and Redis 7 reachable from the app.
-2. Set `DATABASE_URL`, `REDIS_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` (the public https URL).
+2. Set `DATABASE_URL`, `REDIS_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (the public https URL) and `CRON_SECRET` (a random string, at least 16 characters).
 3. Run `npm run db:migrate` against the production database before the first start and after each schema change.
 4. Build with `npm run build` and start with `npm start`.
 
