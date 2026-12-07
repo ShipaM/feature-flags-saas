@@ -16,6 +16,7 @@ A multi-tenant service for managing feature flags. Teams create projects, define
 - [Tech stack](#tech-stack)
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
+- [API documentation (Swagger)](#api-documentation-swagger)
 - [Using the flags API](#using-the-flags-api)
 - [Roles and permissions](#roles-and-permissions)
 - [Scripts](#scripts)
@@ -129,6 +130,20 @@ The app validates required variables at start-up and stops with a clear message 
 ## Usage and billing
 
 Flag reads (200 and 304) are counted in Redis and copied to the `usage_daily` table when the owner opens **Usage** and once a day by `/api/cron/usage` (see `vercel.json`). Set `CRON_SECRET` in production, otherwise the cron route answers 401. Plan limits are in `shared/constants/plans.ts`; exceeding one only shows a warning. No payments are processed.
+
+## API documentation (Swagger)
+
+Interactive docs for **every** endpoint (public API, Better Auth, all tRPC procedures, cron):
+
+| What | Where |
+| --- | --- |
+| Swagger UI | [`/docs`](https://feature-flags-saas.vercel.app/docs) (local: http://localhost:3000/docs) |
+| OpenAPI 3.1 JSON | [`/api/openapi.json`](https://feature-flags-saas.vercel.app/api/openapi.json) |
+
+- Public API: click **Authorize**, paste an API key, then *Try it out* on `GET /api/v1/flags`.
+- Dashboard API: run *Authentication → POST /api/auth/sign-in/email* first; the session cookie then works for every tRPC call.
+- The spec lives in `lib/openapi/`. tRPC inputs are generated from the same Zod schemas the server validates with.
+  `server/trpc/openapi-coverage.test.ts` fails when a procedure is added without docs, `lib/openapi/openapi.test.ts` validates the spec.
 
 ## Using the flags API
 
@@ -248,9 +263,11 @@ app/
     trpc/            tRPC endpoint for the dashboard
     auth/            Better Auth endpoint
     cron/usage/      daily copy of read counts to the database
+    openapi.json/    OpenAPI 3.1 spec of the whole API
+  docs/              Swagger UI (interactive API docs)
 components/ui/       shadcn/ui primitives
 hooks/               shared React hooks (shadcn/ui)
-lib/                 rollout hashing, API key helpers, ETag, tRPC client
+lib/                 rollout hashing, API key helpers, ETag, tRPC client, OpenAPI spec (lib/openapi)
 server/
   auth/              Better Auth config, sessions, roles, sign-up, invitations, sign-in limit
   billing/           usage counts and plan limits

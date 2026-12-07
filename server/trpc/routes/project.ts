@@ -1,9 +1,9 @@
 import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 import { logAudit } from "@/server/audit/log";
 import { projects } from "@/server/db/schema";
-import { id } from "../schemas/common";
+import { idInput } from "../schemas/common";
+import { createProjectInput } from "../schemas/project";
 import { createTRPCRouter, requireRole, tenantProcedure } from "../trpc";
 
 export const projectRouter = createTRPCRouter({
@@ -15,25 +15,23 @@ export const projectRouter = createTRPCRouter({
       .orderBy(projects.id),
   ),
 
-  byId: tenantProcedure
-    .input(z.object({ id }))
-    .query(async ({ ctx, input }) => {
-      const [project] = await ctx.db
-        .select()
-        .from(projects)
-        .where(
-          ctx.tenant.byOrg(projects.organizationId, eq(projects.id, input.id)),
-        )
-        .limit(1);
+  byId: tenantProcedure.input(idInput).query(async ({ ctx, input }) => {
+    const [project] = await ctx.db
+      .select()
+      .from(projects)
+      .where(
+        ctx.tenant.byOrg(projects.organizationId, eq(projects.id, input.id)),
+      )
+      .limit(1);
 
-      // Hide missing and unauthorized projects as NOT_FOUND
-      if (!project) throw new TRPCError({ code: "NOT_FOUND" });
+    // Hide missing and unauthorized projects as NOT_FOUND
+    if (!project) throw new TRPCError({ code: "NOT_FOUND" });
 
-      return project;
-    }),
+    return project;
+  }),
 
   create: requireRole("admin")
-    .input(z.object({ name: z.string().min(1).max(255) }))
+    .input(createProjectInput)
     .mutation(({ ctx, input }) =>
       // Project + audit row are written in ONE transaction
       ctx.db.transaction(async (tx) => {
