@@ -636,6 +636,23 @@ export const schemas: Record<string, JsonSchema> = {
       user: schemaRef("AuthUser"),
     },
     required: ["redirect", "token", "user"],
+    examples: [
+      {
+        redirect: false,
+        token: "kZ3c9bV1pQ7sR2xT8wY4uN6mL0aE5fGh",
+        user: {
+          id: "1",
+          name: "Jane Doe",
+          email: "owner@acme.dev",
+          emailVerified: false,
+          image: null,
+          organizationId: 1,
+          role: "owner",
+          createdAt: "2026-09-22T10:00:00.000Z",
+          updatedAt: "2026-09-22T10:00:00.000Z",
+        },
+      },
+    ],
   },
   AuthError: {
     type: "object",
