@@ -7,8 +7,7 @@ import {
 } from "@/server/auth/invitation";
 import { invitations, users } from "@/server/db/schema";
 import { inviteSchema } from "@/shared/schemas/invitation";
-import { z } from "zod";
-import { id } from "../schemas/common";
+import { idInput } from "../schemas/common";
 import { createTRPCRouter, requireRole } from "../trpc";
 
 // tokenHash is deliberately missing: it never leaves the server
@@ -89,7 +88,7 @@ export const invitationRouter = createTRPCRouter({
     }),
 
   revoke: requireRole("owner")
-    .input(z.object({ id }))
+    .input(idInput)
     .mutation(({ ctx, input }) =>
       ctx.db.transaction(async (tx) => {
         const [row] = await tx
