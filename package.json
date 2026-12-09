@@ -53,6 +53,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@scalar/openapi-parser": "^0.29.33",
     "@tailwindcss/postcss": "^4",
     "@tanstack/react-query-devtools": "^5.103.2",
     "@testing-library/dom": "^10.4.2",

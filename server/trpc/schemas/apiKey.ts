@@ -9,7 +9,15 @@ export const listApiKeysInput = z
 export const createApiKeyInput = z.object({
   projectId: id,
   environment,
-  name: z.string().trim().min(1).max(100),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .meta({
+      description: "Human label for the key",
+      examples: ["Web app (prod)"],
+    }),
 });
 
 export const apiKeyIdInput = z.object({ id });

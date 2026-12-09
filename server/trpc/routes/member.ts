@@ -1,10 +1,9 @@
 import { TRPCError } from "@trpc/server";
 import { eq, sql } from "drizzle-orm";
-import { z } from "zod";
 import { logAudit } from "@/server/audit/log";
-import { userRoleEnum, users } from "@/server/db/schema";
-import { id } from "../schemas/common";
+import { users } from "@/server/db/schema";
 import { createTRPCRouter, requireRole } from "../trpc";
+import { updateMemberRoleInput } from "../schemas/member";
 // Whitelist of columns: never send everything the table has
 
 const memberColumns = {
@@ -24,7 +23,7 @@ export const memberRouter = createTRPCRouter({
       .orderBy(users.id),
   ),
   updateRole: requireRole("owner")
-    .input(z.object({ id, role: z.enum(userRoleEnum.enumValues) }))
+    .input(updateMemberRoleInput)
     .mutation(async ({ ctx, input }) => {
       // The caller is an owner and cannot demote himself, so the organization
       // always keeps at least one owner.
