@@ -219,6 +219,7 @@ Sign-up always creates a new organization and its `owner`. Other people join thr
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the dev server |
+| `npm run docs` | Open Swagger UI (http://localhost:3000/docs) in the browser; `npm run dev` must be running |
 | `npm run build` / `npm start` | Production build and server |
 | `npm run lint` | ESLint |
 | `npm run db:generate` | Generate a SQL migration from `server/db/schema.ts` |
