@@ -32,7 +32,12 @@ After a successful call in Swagger UI, every dashboard operation below works in 
 **Brute-force protection** (per ${LOGIN_WINDOW_SECONDS / 60} min): ${LOGIN_LIMIT_PER_EMAIL_AND_IP} attempts per email + IP,
 ${LOGIN_LIMIT_PER_IP} per IP, ${LOGIN_LIMIT_PER_EMAIL} per email. Above that → **429**.
 
-Better Auth checks the \`Origin\` header of POST requests: call it from the same site (Swagger UI on this deployment does).`,
+Better Auth checks the \`Origin\` header of POST requests: call it from the same site (Swagger UI on this deployment does).
+
+**Note:** the app's \`/login\` page does not call this URL from the browser. Its form submits a Next.js Server Action
+(\`POST /login\`), which calls the same Better Auth sign-in on the server (\`app/(auth)/login/action.ts\`).
+That is why DevTools shows \`POST /login\` and not \`/api/auth/sign-in/email\`.
+The Server Action is internal (its id changes with every build), so it is not documented here and cannot be called from Swagger.`,
       security: [],
       requestBody: {
         required: true,
